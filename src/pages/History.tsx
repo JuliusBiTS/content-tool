@@ -27,6 +27,7 @@ const KINDS: { key: MediaKind | 'all'; label: string }[] = [
 const PAGE_DAYS = 25
 
 function dayLabel(day: string): string {
+  if (!day) return 'Ohne Datum'
   const d = new Date(day + 'T12:00:00')
   const today = new Date()
   today.setHours(12, 0, 0, 0)
@@ -44,7 +45,9 @@ function dayLabel(day: string): string {
 
 const monthKey = (day: string) => day.slice(0, 7)
 const monthLabel = (day: string) =>
-  new Date(day + 'T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+  !day
+    ? 'Ohne Datum'
+    : new Date(day + 'T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
 
 /** What happened, in words. */
 function describe(e: HistoryEntry): string {
@@ -152,9 +155,16 @@ export function History() {
                   </span>
                 </h2>
               )}
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-                {dayLabel(g.day)}
-              </h3>
+              {g.day ? (
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                  {dayLabel(g.day)}
+                </h3>
+              ) : (
+                <p className="mb-2 text-xs text-muted">
+                  Hier fehlt das Sehdatum (z. B. aus Letterboxd). Tipp auf „Datum setzen“, dann
+                  rutscht der Film an die richtige Stelle.
+                </p>
+              )}
               <div className="space-y-2">
                 {g.entries.map((e) => (
                   <Row key={e.key} e={e} />
@@ -212,7 +222,7 @@ function Row({ e }: { e: HistoryEntry }) {
                 type="date"
                 autoFocus
                 max={today}
-                defaultValue={e.day}
+                defaultValue={e.day || undefined}
                 onChange={(ev) => {
                   if (ev.target.value) {
                     void setFinishedAt(item, toIso(ev.target.value))
@@ -224,7 +234,7 @@ function Row({ e }: { e: HistoryEntry }) {
               />
             ) : (
               <button onClick={() => setEditing(true)} className="underline decoration-dotted">
-                {e.estimated ? 'Datum geschätzt · ändern' : 'Datum ändern'}
+                {e.undated ? 'Datum setzen' : e.estimated ? 'Datum geschätzt · ändern' : 'Datum ändern'}
               </button>
             ))}
         </div>

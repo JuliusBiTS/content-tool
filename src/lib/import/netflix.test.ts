@@ -165,13 +165,41 @@ describe('resolveProgress', () => {
     expect(r.estimated).toBe(true)
   })
 
-  it('dates the estimated final step with the LAST viewing day', () => {
+  it('spreads unmatched titles over their own viewing days, in watch order', () => {
     const r = resolveProgress(
-      [e(1, 'Unbekannt A', '2026-10-10'), e(1, 'Unbekannt B', '2026-10-11')],
+      [e(1, 'Unbekannt B', '2026-10-11'), e(1, 'Unbekannt A', '2026-10-10'), e(1, 'Unbekannt C', '2026-10-11')],
       seasons,
       new Map(),
     )
-    expect(r.steps).toEqual([{ to: 2, date: '2026-10-11' }])
+    expect(r.steps).toEqual([
+      { to: 1, date: '2026-10-10' },
+      { to: 2, date: '2026-10-11' },
+      { to: 3, date: '2026-10-11' },
+    ])
+    expect(r.position).toBe(3)
+  })
+
+  it('gives unmatched titles the episode numbers the matched ones left free', () => {
+    const r = resolveProgress(
+      [e(1, 'Half Loop', '2026-09-05'), e(1, 'Unbekannt', '2026-09-01')],
+      seasons,
+      new Map([[1, s1]]),
+    )
+    // "Half Loop" is episode 2; the unknown one takes episode 1
+    expect(r.steps).toEqual([
+      { to: 1, date: '2026-09-01' },
+      { to: 2, date: '2026-09-05' },
+    ])
+  })
+
+  it('keeps a long run of unmatched episodes on separate days and inside the season', () => {
+    const entries = Array.from({ length: 12 }, (_, i) =>
+      e(1, `Titel ${i}`, `2026-09-${String(i + 1).padStart(2, '0')}`),
+    )
+    const r = resolveProgress(entries, seasons, new Map())
+    expect(r.steps.length).toBe(9) // season 1 has 9 episodes
+    expect(r.position).toBe(9)
+    expect(new Set(r.steps.map((s) => s.date)).size).toBe(9)
   })
 
   it('ignores seasons TMDB does not know', () => {

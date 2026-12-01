@@ -1,6 +1,6 @@
 import { db } from '../db'
 import { getTmdbDetail, getTvSeasonEpisodes, searchTmdb, type MediaDetail } from '../tmdb'
-import { addFromSearch, importFilm, importProgressHistory } from '../repo'
+import { addFromSearch, importFilm, importProgressHistory, setFinishedAt } from '../repo'
 import { tmdbToResolved } from '../search'
 import { queueSync } from '../sync'
 import { groupNetflix, resolveProgress, type MovieWatch, type NetflixRow, type ResolvedProgress, type ShowWatch } from './netflix'
@@ -29,6 +29,8 @@ export interface PlannedMovie {
   match: SearchResult
   confident: boolean
   exists: boolean
+  /** the library film this would match, if any */
+  existing: Item | null
   selected: boolean
 }
 
@@ -75,7 +77,7 @@ export async function analyzeNetflix(
   const { shows, movies } = groupNetflix(rows)
   const library = (await db.items.toArray()).filter((i) => !i.deleted_at)
   const bySource = new Map(library.filter((i) => i.source === 'tmdb' && i.source_id).map((i) => [i.source_id!, i]))
-  const titles = new Set(library.map((i) => norm(i.title)))
+  const byTitle = new Map(library.map((i) => [norm(i.title), i]))
 
   let done = 0
   const total = shows.length + movies.length
@@ -139,8 +141,13 @@ export async function analyzeNetflix(
           unmatched.push(watch.title)
           return null
         }
-        const exists = bySource.has(hit.match.source_id) || titles.has(norm(hit.match.title)) || titles.has(norm(watch.title))
-        return { watch, match: hit.match, confident: hit.confident, exists, selected: hit.confident && !exists }
+        const existing =
+          bySource.get(hit.match.source_id) ??
+          byTitle.get(norm(hit.match.title)) ??
+          byTitle.get(norm(watch.title)) ??
+          null
+        const exists = existing != null
+        return { watch, match: hit.match, confident: hit.confident, exists, existing, selected: hit.confident && !exists }
       } catch (e) {
         console.warn('[netflix] movie failed', watch.title, e)
         unmatched.push(watch.title)
@@ -161,17 +168,23 @@ export interface NetflixResult {
   showsAdded: number
   showsUpdated: number
   moviesAdded: number
+  moviesRedated: number
   failed: string[]
 }
 
 /** Apply the selected part of the plan. */
 export async function runNetflixImport(
   plan: NetflixPlan,
-  opts: { userId: string; onProgress?: (done: number, total: number) => void },
+  opts: {
+    userId: string
+    onProgress?: (done: number, total: number) => void
+    /** replace the history an earlier import logged by the real viewing days */
+    redate?: boolean
+  },
 ): Promise<NetflixResult> {
   const shows = plan.shows.filter((s) => s.selected)
   const movies = plan.movies.filter((m) => m.selected)
-  const result: NetflixResult = { showsAdded: 0, showsUpdated: 0, moviesAdded: 0, failed: [] }
+  const result: NetflixResult = { showsAdded: 0, showsUpdated: 0, moviesAdded: 0, moviesRedated: 0, failed: [] }
   const total = shows.length + movies.length
   let done = 0
 
@@ -179,7 +192,7 @@ export async function runNetflixImport(
     try {
       const steps = s.progress.steps.map((x) => ({ to: x.to, at: dateToIso(x.date) }))
       if (s.existing) {
-        await importProgressHistory(s.existing, steps, s.status)
+        await importProgressHistory(s.existing, steps, s.status, { redate: opts.redate })
         result.showsUpdated++
       } else {
         const item = await addFromSearch(s.match, {
@@ -199,18 +212,26 @@ export async function runNetflixImport(
 
   for (const m of movies) {
     try {
-      await importFilm({
-        userId: opts.userId,
-        title: m.match.title,
-        year: m.match.year,
-        posterUrl: m.match.poster_url,
-        source: 'tmdb',
-        sourceId: m.match.source_id,
-        status: 'done',
-        rating: null,
-        watchedAt: m.watch.date ? dateToIso(m.watch.date) : null,
-      })
-      result.moviesAdded++
+      if (m.existing) {
+        // already in the library: only fix the date (user ticked "Verlauf neu datieren")
+        if (opts.redate && m.watch.date && m.existing.status === 'done') {
+          await setFinishedAt(m.existing, dateToIso(m.watch.date))
+          result.moviesRedated++
+        }
+      } else {
+        await importFilm({
+          userId: opts.userId,
+          title: m.match.title,
+          year: m.match.year,
+          posterUrl: m.match.poster_url,
+          source: 'tmdb',
+          sourceId: m.match.source_id,
+          status: 'done',
+          rating: null,
+          watchedAt: m.watch.date ? dateToIso(m.watch.date) : null,
+        })
+        result.moviesAdded++
+      }
     } catch (e) {
       console.warn('[netflix] film failed', m.watch.title, e)
       result.failed.push(m.watch.title)

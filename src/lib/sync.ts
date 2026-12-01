@@ -117,7 +117,9 @@ async function pushOutbox(): Promise<string | null> {
     const { error } =
       op.op === 'insert'
         ? await supabase.from(op.table).upsert(op.payload, { onConflict: 'id' })
-        : await supabase.from(op.table).update(op.payload).eq('id', op.row_id)
+        : op.op === 'delete'
+          ? await supabase.from(op.table).delete().eq('id', op.row_id)
+          : await supabase.from(op.table).update(op.payload).eq('id', op.row_id)
 
     if (!error) {
       await db.outbox.delete(op.id)

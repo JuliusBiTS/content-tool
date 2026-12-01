@@ -16,7 +16,10 @@ const byTitle = (a: Item, b: Item) => a.sort_title.localeCompare(b.sort_title)
  * done item that never got one ("Schon fertig" at add time) — the day it was
  * added. Anything not done sorts last.
  */
-export function finishedKey(item: Pick<Item, 'finished_at' | 'status' | 'created_at'>): string {
+export function finishedKey(
+  item: Pick<Item, 'finished_at' | 'status' | 'created_at' | 'metadata'>,
+): string {
+  if (!item.finished_at && item.metadata?.dateUnknown) return ''
   return item.finished_at ?? (item.status === 'done' ? item.created_at : '')
 }
 

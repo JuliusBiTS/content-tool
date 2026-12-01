@@ -17,9 +17,40 @@ export interface HistoryEntry {
   to: number | null
   /** finish: the date is a guess (nobody ever recorded when it was watched) */
   estimated: boolean
+  /** finish: no date at all — listed in a section of its own, day is '' */
+  undated: boolean
 }
 
 const RANK: Record<HistoryKind, number> = { finish: 0, rewatch: 1, progress: 2 }
+
+/** this many imported films on one "watch day" can only be a bulk-rating evening */
+const BULK_DAY = 5
+
+const NOON_UTC = /T12:00:00.000Z$/
+
+/**
+ * Films that carry no real watch date. New imports set `metadata.dateUnknown`;
+ * older Letterboxd imports used the day a rating was logged, which shows up as
+ * many films stamped noon-UTC on one day, and older no-date imports got the
+ * import moment itself as their finish date.
+ */
+function undatedFilms(items: Item[]): Set<string> {
+  const out = new Set<string>()
+  const perDay = new Map<string, Item[]>()
+  for (const i of items) {
+    if (i.kind !== 'movie' || i.status !== 'done') continue
+    if (i.metadata.dateUnknown && !i.finished_at) out.add(i.id)
+    else if (i.finished_at && i.started_at === i.finished_at) {
+      if (i.finished_at === i.created_at) out.add(i.id)
+      else if (NOON_UTC.test(i.finished_at)) {
+        const day = i.finished_at.slice(0, 10)
+        perDay.set(day, [...(perDay.get(day) ?? []), i])
+      }
+    }
+  }
+  for (const list of perDay.values()) if (list.length >= BULK_DAY) for (const i of list) out.add(i.id)
+  return out
+}
 
 /**
  * A reverse-chronological "what did I watch / read" list built from the
@@ -41,6 +72,7 @@ export function buildHistory(items: Item[], events: ProgressEvent[]): HistoryEnt
     eventsByItem.set(e.item_id, list)
   }
 
+  const undated = undatedFilms(live)
   const out: HistoryEntry[] = []
   const entry = (
     over: Pick<HistoryEntry, 'key' | 'kind' | 'item' | 'at'> & Partial<HistoryEntry>,
@@ -49,6 +81,7 @@ export function buildHistory(items: Item[], events: ProgressEvent[]): HistoryEnt
     from: null,
     to: null,
     estimated: false,
+    undated: false,
     ...over,
   })
 
@@ -82,7 +115,19 @@ export function buildHistory(items: Item[], events: ProgressEvent[]): HistoryEnt
       if (Number.isFinite(at)) out.push(entry({ key: `rewatch:${e.id}`, kind: 'rewatch', item, at }))
     }
 
-    if (item.status === 'done') {
+    if (item.status === 'done' && undated.has(item.id)) {
+      out.push({
+        key: `finish:${item.id}`,
+        kind: 'finish',
+        item,
+        at: 0,
+        day: '',
+        from: null,
+        to: null,
+        estimated: true,
+        undated: true,
+      })
+    } else if (item.status === 'done') {
       const doneEvent = [...evs].reverse().find((e) => e.kind === 'status' && e.note === 'done')
       const iso = item.finished_at ?? doneEvent?.occurred_at ?? item.created_at
       const at = Date.parse(iso)
@@ -100,7 +145,7 @@ export function buildHistory(items: Item[], events: ProgressEvent[]): HistoryEnt
     }
   }
 
-  return out.sort((a, b) => b.at - a.at || RANK[a.kind] - RANK[b.kind])
+  return out.sort((a, b) => b.at - a.at || RANK[a.kind] - RANK[b.kind] || a.item.title.localeCompare(b.item.title))
 }
 
 /** "S2 E3–E5 (3 Folgen)", "Kapitel 1190–1192", "Seiten 121–200" … */

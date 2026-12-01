@@ -34,7 +34,10 @@ function toRow(r: Record<string, string>): LbFilm {
     name: r['Name'] ?? '',
     year: r['Year'] ? Number(r['Year']) || null : null,
     rating: Number.isFinite(rating) && rating > 0 ? rating : null,
-    watchedDate: r['Watched Date'] || r['Date'] || null,
+    // ratings.csv only has the day the rating was logged on Letterboxd — not when
+    // the film was seen (people rate whole backlogs in one evening). Only the
+    // diary's "Watched Date" is a real watch date.
+    watchedDate: r['Watched Date'] || null,
   }
 }
 
@@ -53,8 +56,7 @@ export async function readLetterboxdFile(file: File): Promise<ImportPlan> {
     csvs[file.name.toLowerCase()] = strFromU8(buf)
   }
 
-  const ratedRows: LbFilm[] = []
-  const seen = new Set<string>()
+  const byKey = new Map<string, LbFilm>()
 
   // ratings.csv is the canonical source; diary.csv adds watched dates + rewatches
   for (const key of ['ratings.csv', 'diary.csv', 'reviews.csv']) {
@@ -64,11 +66,16 @@ export async function readLetterboxdFile(file: File): Promise<ImportPlan> {
       const f = toRow(raw)
       if (!f.name || f.rating == null) continue
       const k = `${norm(f.name)}|${f.year ?? ''}`
-      if (seen.has(k)) continue
-      seen.add(k)
-      ratedRows.push(f)
+      const prev = byKey.get(k)
+      if (!prev) {
+        byKey.set(k, f)
+      } else if (f.watchedDate && (!prev.watchedDate || f.watchedDate > prev.watchedDate)) {
+        // the diary knows when it was watched (latest entry = latest viewing)
+        prev.watchedDate = f.watchedDate
+      }
     }
   }
+  const ratedRows = [...byKey.values()]
 
   const watchlist: LbFilm[] = []
   if (csvs['watchlist.csv']) {

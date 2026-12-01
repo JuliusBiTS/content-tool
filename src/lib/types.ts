@@ -42,6 +42,8 @@ export interface ItemMetadata {
   mangadexId?: string
   /** manga: highest chapter released so far (MangaDex) */
   latestChapter?: number
+  /** done, but nobody knows when (e.g. imported without a watch date) */
+  dateUnknown?: boolean
 }
 
 /** One airing anime episode or released manga chapter. */
@@ -162,7 +164,7 @@ export interface ProgressEvent {
 export interface OutboxOp {
   id: string
   table: 'items' | 'events' | 'episode_notes'
-  op: 'insert' | 'update'
+  op: 'insert' | 'update' | 'delete'
   row_id: string
   payload: Record<string, unknown>
   created_at: string

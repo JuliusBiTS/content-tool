@@ -23,7 +23,7 @@ function now(): string {
 
 async function enqueue(
   table: OutboxOp['table'],
-  op: 'insert' | 'update',
+  op: 'insert' | 'update' | 'delete',
   row_id: string,
   payload: Record<string, unknown>,
 ): Promise<void> {
@@ -104,9 +104,12 @@ export async function importFilm(opts: {
     rating: opts.rating,
     current_position: done ? 1 : 0,
     total_units: null,
-    metadata: opts.year ? { year: opts.year } : {},
-    started_at: done ? (opts.watchedAt ?? ts) : null,
-    finished_at: done ? (opts.watchedAt ?? ts) : null,
+    metadata: {
+      ...(opts.year ? { year: opts.year } : {}),
+      ...(done && !opts.watchedAt ? { dateUnknown: true } : {}),
+    },
+    started_at: done ? opts.watchedAt : null,
+    finished_at: done ? opts.watchedAt : null,
     created_at: ts,
     updated_at: ts,
     deleted_at: null,
@@ -312,6 +315,11 @@ export async function setEpisodeNote(
 export async function setFinishedAt(item: Item, iso: string): Promise<Item> {
   const current = (await db.items.get(item.id)) ?? item
   const patch: Partial<Item> = { finished_at: iso }
+  if (current.metadata.dateUnknown) {
+    const { dateUnknown: _unused, ...rest } = current.metadata
+    void _unused
+    patch.metadata = rest
+  }
   if (current.started_at && current.started_at > iso) patch.started_at = iso
   return patchItem(current, patch)
 }
@@ -325,22 +333,49 @@ export async function importProgressHistory(
   item: Item,
   steps: { to: number; at: string }[],
   status: ItemStatus,
+  opts: { redate?: boolean } = {},
 ): Promise<Item> {
   const current = (await db.items.get(item.id)) ?? item
   const ordered = [...steps].sort((a, b) => a.at.localeCompare(b.at))
+  const top = ordered.reduce((m, s) => Math.max(m, s.to), 0)
+
   let from = current.current_position
+  if (opts.redate && top > 0) {
+    // Replace what an earlier import logged (often one big jump on a single day)
+    // by the real day-by-day steps. Anything beyond the imported position is the
+    // user's own progress and stays untouched.
+    const old = (await db.events.where('item_id').equals(item.id).toArray()).filter(
+      (e) => e.kind === 'progress' && (e.to_position ?? 0) <= top,
+    )
+    for (const e of old) {
+      await db.events.delete(e.id)
+      await enqueue('events', 'delete', e.id, {})
+    }
+    from = 0
+  }
+
   for (const s of ordered) {
     if (s.to <= from) continue
     await logEvent(current, 'progress', from, s.to, null, s.at)
     from = s.to
   }
-  if (from === current.current_position && status === current.status) return current
+
+  // never move the item itself backwards
+  const position = Math.max(current.current_position, from)
+  const ahead = position > current.current_position
+  if (!ahead && status === current.status && !opts.redate) return current
 
   const first = ordered[0]?.at ?? null
   const last = ordered[ordered.length - 1]?.at ?? null
-  const patch: Partial<Item> = { current_position: from, status }
+  const patch: Partial<Item> = { current_position: position }
   if (first && (!current.started_at || first < current.started_at)) patch.started_at = first
-  patch.finished_at = status === 'done' ? (last ?? now()) : null
+  if (ahead || !opts.redate) {
+    patch.status = status
+    patch.finished_at = status === 'done' ? (last ?? now()) : null
+  } else if (current.status === 'done' && last) {
+    // same position as before: only the date was wrong
+    patch.finished_at = last
+  }
   return patchItem(current, patch)
 }
 

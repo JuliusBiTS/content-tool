@@ -184,3 +184,59 @@ describe('sortItems', () => {
     expect(sortItems([c, a, b], 'rating').map((x) => x.sort_title)).toEqual(['bravo', 'alpha', 'charlie'])
   })
 })
+
+describe('buildHistory — films without a watch date', () => {
+  const film = (over: Partial<Item>) =>
+    item({ kind: 'movie', status: 'done', rating: 8, ...over })
+
+  it('lists a film flagged dateUnknown in its own undated group at the end', () => {
+    const dated = film({ title: 'Dated', finished_at: '2026-11-02T18:00:00.000Z' })
+    const unknown = film({ title: 'Unknown', finished_at: null, metadata: { dateUnknown: true } })
+    const h = buildHistory([unknown, dated], [])
+    expect(h.map((e) => e.item.title)).toEqual(['Dated', 'Unknown'])
+    expect(h[1]).toMatchObject({ undated: true, day: '', estimated: true })
+    expect(groupByDay(h).map((g) => g.day)).toEqual(['2026-11-02', ''])
+  })
+
+  it('treats a bulk "rating evening" (5+ imported films on one noon-UTC day) as undated', () => {
+    const bulk = Array.from({ length: 6 }, (_, i) =>
+      film({
+        title: 'Bulk ' + i,
+        started_at: '2025-03-04T12:00:00.000Z',
+        finished_at: '2025-03-04T12:00:00.000Z',
+      }),
+    )
+    const few = Array.from({ length: 2 }, (_, i) =>
+      film({
+        title: 'Real ' + i,
+        started_at: '2025-06-01T12:00:00.000Z',
+        finished_at: '2025-06-01T12:00:00.000Z',
+      }),
+    )
+    const h = buildHistory([...bulk, ...few], [])
+    expect(h.filter((e) => e.undated)).toHaveLength(6)
+    expect(h.filter((e) => !e.undated).every((e) => e.item.title.startsWith('Real'))).toBe(true)
+  })
+
+  it('treats an old no-date import (finish = the import moment) as undated', () => {
+    const ts = '2026-11-30T09:15:00.000Z'
+    const f = film({ created_at: ts, started_at: ts, finished_at: ts })
+    expect(buildHistory([f], [])[0].undated).toBe(true)
+  })
+
+  it('does not hide a film whose date was set by hand', () => {
+    const f = film({
+      created_at: '2026-11-30T09:15:00.000Z',
+      started_at: '2026-10-01T10:00:00.000Z',
+      finished_at: '2026-10-01T10:00:00.000Z',
+    })
+    expect(buildHistory([f], [])[0].undated).toBe(false)
+  })
+
+  it('sorts undated films after dated ones in the library too', () => {
+    const a = film({ title: 'A', finished_at: null, metadata: { dateUnknown: true } })
+    const b = film({ title: 'B', finished_at: '2026-01-01T10:00:00.000Z' })
+    expect(finishedKey(a)).toBe('')
+    expect(sortItems([a, b], 'finished').map((i) => i.title)).toEqual(['B', 'A'])
+  })
+})

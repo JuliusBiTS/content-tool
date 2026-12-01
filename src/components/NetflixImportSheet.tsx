@@ -37,6 +37,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [result, setResult] = useState<NetflixResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [redate, setRedate] = useState(false)
 
   function reset() {
     setPhase('pick')
@@ -46,6 +47,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
     setProgress({ done: 0, total: 0 })
     setResult(null)
     setError(null)
+    setRedate(false)
   }
 
   async function analyze(p: ParsedNetflix, prof: string) {
@@ -98,6 +100,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
     try {
       const r = await runNetflixImport(plan, {
         userId,
+        redate,
         onProgress: (done, total) => setProgress({ done, total }),
       })
       setResult(r)
@@ -119,6 +122,25 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
       shows: p.shows.map((s) => ({ ...s, selected: on })),
       movies: p.movies.map((m) => ({ ...m, selected: on })),
     })
+
+  /** also pick everything that is already in the library, so its dates can be corrected */
+  const toggleRedate = (on: boolean) => {
+    setRedate(on)
+    setPlan(
+      (p) =>
+        p && {
+          ...p,
+          shows: p.shows.map((s) =>
+            s.existing && s.confident
+              ? { ...s, selected: on || s.progress.position > s.existing.current_position }
+              : s,
+          ),
+          movies: p.movies.map((m) =>
+            m.existing && m.confident && m.watch.date ? { ...m, selected: on } : m,
+          ),
+        },
+    )
+  }
 
   const selected = useMemo(
     () => (plan ? plan.shows.filter((s) => s.selected).length + plan.movies.filter((m) => m.selected).length : 0),
@@ -222,6 +244,25 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
             </span>
           </div>
 
+          {(plan.shows.some((s) => s.existing) || plan.movies.some((m) => m.existing)) && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface-2 p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={redate}
+                onChange={(e) => toggleRedate(e.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                <span className="font-medium">Verlauf bereits vorhandener Titel neu datieren</span>
+                <span className="block text-xs text-muted">
+                  Ersetzt die bisherigen Fortschritts-Einträge dieser Serien durch die echten Tage aus
+                  Netflix (z. B. wenn 40 Folgen an einem Tag stehen) und korrigiert das Datum schon
+                  vorhandener Filme. Eigener Fortschritt über die Netflix-Position hinaus bleibt.
+                </span>
+              </span>
+            </label>
+          )}
+
           {plan.shows.length > 0 && (
             <section>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Serien</h3>
@@ -311,6 +352,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
             <Row label="Neue Serien" value={result.showsAdded} />
             <Row label="Fortschritt aktualisiert" value={result.showsUpdated} />
             <Row label="Neue Filme" value={result.moviesAdded} />
+            {result.moviesRedated > 0 && <Row label="Film-Daten korrigiert" value={result.moviesRedated} />}
             {result.failed.length > 0 && <Row label="Fehlgeschlagen" value={result.failed.length} />}
           </div>
           <p className="text-xs text-muted">

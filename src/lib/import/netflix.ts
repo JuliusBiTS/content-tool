@@ -264,17 +264,39 @@ export function resolveProgress(
   for (const [season, list] of bySeason) {
     const base = start.get(season)!
     const names = (episodesBySeason.get(season) ?? []).map((e) => ({ n: e.number, key: norm(e.name) }))
+    const seasonSize = real.find((s) => s.number === season)?.episodeCount ?? 0
+    const cap = (n: number) => (seasonSize > 0 ? Math.min(n, seasonSize) : n)
+    const used = new Set<number>()
+    const unmatched: WatchedEntry[] = []
     let maxMapped = 0
     for (const e of list) {
       const byName = e.episodeTitle ? names.find((x) => x.key && x.key === norm(e.episodeTitle)) : undefined
       const number = e.epNumber ?? byName?.n ?? null
       if (number != null) {
-        maxMapped = Math.max(maxMapped, number)
-        mapped.push({ abs: base + number, date: e.date })
+        const n = cap(number)
+        used.add(n)
+        maxMapped = Math.max(maxMapped, n)
+        mapped.push({ abs: base + n, date: e.date })
+      } else {
+        unmatched.push(e)
       }
     }
-    if (list.length > maxMapped) estimated = true
-    position = Math.max(position, base + Math.max(maxMapped, list.length))
+
+    // Titles we could not place: people mostly watch in order, so hand them the
+    // free episode numbers in the order they were watched. That keeps every
+    // viewing on its own day instead of piling the whole season onto the last one.
+    unmatched.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))
+    let next = 1
+    let maxAssigned = maxMapped
+    for (const e of unmatched) {
+      while (used.has(next)) next++
+      used.add(next)
+      const n = cap(next)
+      maxAssigned = Math.max(maxAssigned, n)
+      mapped.push({ abs: base + n, date: e.date })
+    }
+    if (unmatched.length) estimated = true
+    position = Math.max(position, base + Math.max(maxAssigned, cap(list.length)))
   }
 
   // chronological high-water mark, one step per position gain
