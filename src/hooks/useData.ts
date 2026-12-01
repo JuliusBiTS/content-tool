@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../lib/db'
+import { buildHistory, type HistoryEntry } from '../lib/history'
 import { loadContinueRows, type ContinueRow } from '../lib/ordering'
+import { sortItems, type LibrarySort } from '../lib/sorting'
 import type { Item, ItemStatus, MediaKind, ProgressEvent } from '../lib/types'
 
 const activeSort = (a: Item, b: Item) =>
@@ -38,6 +40,7 @@ export interface LibraryFilter {
   kind: MediaKind | 'all'
   status: ItemStatus | 'all'
   query: string
+  sort: LibrarySort
 }
 
 export function useLibrary(filter: LibraryFilter): Item[] | undefined {
@@ -47,8 +50,13 @@ export function useLibrary(filter: LibraryFilter): Item[] | undefined {
     if (filter.status !== 'all') items = items.filter((i) => i.status === filter.status)
     const q = filter.query.trim().toLowerCase()
     if (q) items = items.filter((i) => i.title.toLowerCase().includes(q))
-    return items.sort(titleSort)
-  }, [filter.kind, filter.status, filter.query])
+    return sortItems(items, filter.sort)
+  }, [filter.kind, filter.status, filter.query, filter.sort])
+}
+
+/** Everything watched / read, newest first — see lib/history.ts. */
+export function useHistory(): HistoryEntry[] | undefined {
+  return useLiveQuery(async () => buildHistory(await db.items.toArray(), await db.events.toArray()))
 }
 
 export function useItem(id: string | undefined): Item | undefined {

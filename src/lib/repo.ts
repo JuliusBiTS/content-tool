@@ -306,6 +306,17 @@ export async function setEpisodeNote(
 }
 
 /**
+ * Correct when something was actually finished — e.g. a film that was added as
+ * "Schon fertig" and only carries the day it was entered.
+ */
+export async function setFinishedAt(item: Item, iso: string): Promise<Item> {
+  const current = (await db.items.get(item.id)) ?? item
+  const patch: Partial<Item> = { finished_at: iso }
+  if (current.started_at && current.started_at > iso) patch.started_at = iso
+  return patchItem(current, patch)
+}
+
+/**
  * Apply a watch history from an import: one progress event per step at its
  * real date (so heatmap / watch-time stats are right), and the item ends up at
  * the final position. Never moves an item backwards.

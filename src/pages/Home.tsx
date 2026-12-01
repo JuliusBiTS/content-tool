@@ -24,6 +24,9 @@ export function Home({ onAdd }: { onAdd: () => void }) {
       <header className="flex items-center justify-between px-4 pb-3 pt-4 lg:px-8 lg:pt-8">
         <h1 className="font-display text-xl font-bold lg:text-2xl">Weiterschauen</h1>
         <div className="flex items-center gap-4 lg:hidden">
+          <Link to="/history" className="text-lg text-muted" aria-label="Verlauf">
+            ⟲
+          </Link>
           <Link to="/discover" className="text-lg text-muted" aria-label="Entdecken">
             ✦
           </Link>

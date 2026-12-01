@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { LibraryTabs } from '../components/LibraryTabs'
 import { Poster } from '../components/Poster'
 import { useLibrary, type LibraryFilter } from '../hooks/useData'
 import { positionLabel, progressFraction } from '../lib/progress'
+import { SORT_OPTIONS, finishedKey, type LibrarySort } from '../lib/sorting'
 import type { ItemStatus, MediaKind } from '../lib/types'
 
 const KINDS: { key: MediaKind | 'all'; label: string }[] = [
@@ -23,24 +25,63 @@ const STATUSES: { key: ItemStatus | 'all'; label: string }[] = [
   { key: 'dropped', label: 'Abgebrochen' },
 ]
 
+const SORT_KEY = 'lib:sort'
+
+function savedSort(): LibrarySort {
+  try {
+    const v = localStorage.getItem(SORT_KEY)
+    if (SORT_OPTIONS.some((o) => o.key === v)) return v as LibrarySort
+  } catch {
+    /* ignore */
+  }
+  return 'title'
+}
+
+const fmtDay = (iso: string) =>
+  new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })
+
 export function Library() {
   const [filter, setFilter] = useState<LibraryFilter>({
     kind: 'all',
     status: 'all',
     query: '',
+    sort: savedSort(),
   })
   const items = useLibrary(filter)
 
   return (
     <div className="px-4 pb-28 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
+      <LibraryTabs />
       <h1 className="mb-4 text-xl font-bold lg:text-2xl">Bibliothek</h1>
 
-      <input
-        value={filter.query}
-        onChange={(e) => setFilter((f) => ({ ...f, query: e.target.value }))}
-        placeholder="Filtern…"
-        className="mb-3 w-full rounded-lg border border-border bg-surface-2 px-4 py-2.5 outline-none focus:border-accent"
-      />
+      <div className="mb-3 flex gap-2">
+        <input
+          value={filter.query}
+          onChange={(e) => setFilter((f) => ({ ...f, query: e.target.value }))}
+          placeholder="Filtern…"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-4 py-2.5 outline-none focus:border-accent"
+        />
+        <select
+          aria-label="Sortierung"
+          value={filter.sort}
+          onChange={(e) => {
+            const sort = e.target.value as LibrarySort
+            try {
+              localStorage.setItem(SORT_KEY, sort)
+            } catch {
+              /* ignore */
+            }
+            setFilter((f) => ({ ...f, sort }))
+          }}
+          className="shrink-0 rounded-lg border border-border bg-surface-2 px-2 py-2.5 text-sm outline-none focus:border-accent"
+        >
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </div>
 
       <div className="no-scrollbar -mx-4 mb-2 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
         {KINDS.map((k) => (
@@ -96,7 +137,11 @@ export function Library() {
                   )}
                 </div>
                 <p className="mt-1 line-clamp-1 text-xs font-medium">{item.title}</p>
-                <p className="line-clamp-1 text-[11px] text-muted">{positionLabel(item)}</p>
+                <p className="line-clamp-1 text-[11px] text-muted">
+                  {filter.sort === 'finished' && finishedKey(item)
+                    ? fmtDay(finishedKey(item))
+                    : positionLabel(item)}
+                </p>
               </Link>
             )
           })}

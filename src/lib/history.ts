@@ -1,0 +1,156 @@
+import { absoluteToSeasonEpisode } from './progress'
+import { localDayKey } from './showLogic'
+import type { Item, MediaKind, ProgressEvent } from './types'
+
+export type HistoryKind = 'finish' | 'progress' | 'rewatch'
+
+export interface HistoryEntry {
+  key: string
+  kind: HistoryKind
+  item: Item
+  /** epoch ms */
+  at: number
+  /** local day, YYYY-MM-DD */
+  day: string
+  /** progress: positions before / after (units consumed = to − from) */
+  from: number | null
+  to: number | null
+  /** finish: the date is a guess (nobody ever recorded when it was watched) */
+  estimated: boolean
+}
+
+const RANK: Record<HistoryKind, number> = { finish: 0, rewatch: 1, progress: 2 }
+
+/**
+ * A reverse-chronological "what did I watch / read" list built from the
+ * event log and the items themselves:
+ *  - a finish row for every item that is done, dated by finished_at, else the
+ *    moment it was set to done, else the day it was added (flagged estimated)
+ *  - progress rows, merged per item and day ("S2 E3–E5"); films get no
+ *    progress rows, their finish row says it all; undone steps cancel out
+ *  - rewatch rows
+ */
+export function buildHistory(items: Item[], events: ProgressEvent[]): HistoryEntry[] {
+  const live = items.filter((i) => !i.deleted_at)
+  const eventsByItem = new Map<string, ProgressEvent[]>()
+  const ids = new Set(live.map((i) => i.id))
+  for (const e of events) {
+    if (!ids.has(e.item_id)) continue
+    const list = eventsByItem.get(e.item_id) ?? []
+    list.push(e)
+    eventsByItem.set(e.item_id, list)
+  }
+
+  const out: HistoryEntry[] = []
+  const entry = (
+    over: Pick<HistoryEntry, 'key' | 'kind' | 'item' | 'at'> & Partial<HistoryEntry>,
+  ): HistoryEntry => ({
+    day: localDayKey(new Date(over.at).toISOString()),
+    from: null,
+    to: null,
+    estimated: false,
+    ...over,
+  })
+
+  for (const item of live) {
+    const evs = (eventsByItem.get(item.id) ?? []).sort((a, b) =>
+      a.occurred_at.localeCompare(b.occurred_at),
+    )
+
+    if (item.kind !== 'movie') {
+      const days = new Map<string, ProgressEvent[]>()
+      for (const e of evs) {
+        if (e.kind !== 'progress' || e.from_position == null || e.to_position == null) continue
+        const day = localDayKey(e.occurred_at)
+        const list = days.get(day) ?? []
+        list.push(e)
+        days.set(day, list)
+      }
+      for (const [day, list] of days) {
+        const from = list[0].from_position!
+        const to = list[list.length - 1].to_position!
+        if (to <= from) continue // net zero — an undo, or a step back
+        const at = Date.parse(list[list.length - 1].occurred_at)
+        if (!Number.isFinite(at)) continue
+        out.push(entry({ key: `progress:${item.id}:${day}`, kind: 'progress', item, at, day, from, to }))
+      }
+    }
+
+    for (const e of evs) {
+      if (e.kind !== 'rewatch') continue
+      const at = Date.parse(e.occurred_at)
+      if (Number.isFinite(at)) out.push(entry({ key: `rewatch:${e.id}`, kind: 'rewatch', item, at }))
+    }
+
+    if (item.status === 'done') {
+      const doneEvent = [...evs].reverse().find((e) => e.kind === 'status' && e.note === 'done')
+      const iso = item.finished_at ?? doneEvent?.occurred_at ?? item.created_at
+      const at = Date.parse(iso)
+      if (Number.isFinite(at)) {
+        out.push(
+          entry({
+            key: `finish:${item.id}`,
+            kind: 'finish',
+            item,
+            at,
+            estimated: !item.finished_at,
+          }),
+        )
+      }
+    }
+  }
+
+  return out.sort((a, b) => b.at - a.at || RANK[a.kind] - RANK[b.kind])
+}
+
+/** "S2 E3–E5 (3 Folgen)", "Kapitel 1190–1192", "Seiten 121–200" … */
+export function describeProgress(item: Item, from: number, to: number): string {
+  const first = from + 1
+  const count = to - from
+
+  switch (item.kind) {
+    case 'book':
+      return count === 1 ? `Seite ${to}` : `Seiten ${first}–${to}`
+    case 'manga':
+      return count === 1 ? `Kapitel ${to}` : `Kapitel ${first}–${to}`
+    case 'movie':
+      return 'Film gesehen'
+    default: {
+      const a = item.metadata.absoluteNumbering ? null : absoluteToSeasonEpisode(item, first)
+      const b = item.metadata.absoluteNumbering ? null : absoluteToSeasonEpisode(item, to)
+      if (!a || !b) return count === 1 ? `Folge ${to}` : `Folge ${first}–${to} (${count} Folgen)`
+      if (count === 1) return `S${a.season} E${a.episode}`
+      if (a.season === b.season) return `S${a.season} E${a.episode}–E${b.episode} (${count} Folgen)`
+      return `S${a.season} E${a.episode} – S${b.season} E${b.episode} (${count} Folgen)`
+    }
+  }
+}
+
+export interface HistoryFilter {
+  kind: MediaKind | 'all'
+  query: string
+  onlyFinished: boolean
+  onlyRated: boolean
+}
+
+export function filterHistory(entries: HistoryEntry[], f: HistoryFilter): HistoryEntry[] {
+  const q = f.query.trim().toLowerCase()
+  return entries.filter((e) => {
+    if (f.kind !== 'all' && e.item.kind !== f.kind) return false
+    if (f.onlyFinished && e.kind !== 'finish') return false
+    if (f.onlyRated && e.item.rating == null) return false
+    if (q && !e.item.title.toLowerCase().includes(q)) return false
+    return true
+  })
+}
+
+/** Group a (sorted) list by local day, keeping order. */
+export function groupByDay(entries: HistoryEntry[]): { day: string; entries: HistoryEntry[] }[] {
+  const groups: { day: string; entries: HistoryEntry[] }[] = []
+  for (const e of entries) {
+    const last = groups[groups.length - 1]
+    if (last && last.day === e.day) last.entries.push(e)
+    else groups.push({ day: e.day, entries: [e] })
+  }
+  return groups
+}

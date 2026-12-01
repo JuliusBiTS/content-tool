@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import clsx from 'clsx'
 import { useUnseenAired } from '../hooks/useAiring'
 
@@ -7,7 +7,7 @@ const left = [
   { to: '/upcoming', label: 'Diese Woche', icon: '📅' },
 ]
 const right = [
-  { to: '/library', label: 'Bibliothek', icon: '▦' },
+  { to: '/library', label: 'Bibliothek', icon: '▦', alsoActive: ['/history'] },
   { to: '/profile', label: 'Profil', icon: '☰' },
 ]
 
@@ -47,12 +47,17 @@ function Tab({
   label,
   icon,
   badge = 0,
+  alsoActive = [],
 }: {
   to: string
   label: string
   icon: string
   badge?: number
+  /** other routes that belong to this tab (e.g. Verlauf lives under Bibliothek) */
+  alsoActive?: string[]
 }) {
+  const { pathname } = useLocation()
+  const inGroup = alsoActive.some((p) => pathname.startsWith(p))
   return (
     <NavLink
       to={to}
@@ -60,7 +65,7 @@ function Tab({
       className={({ isActive }) =>
         clsx(
           'relative flex flex-col items-center gap-0.5 py-2 text-[11px]',
-          isActive ? 'text-accent' : 'text-muted',
+          isActive || inGroup ? 'text-accent' : 'text-muted',
         )
       }
     >
