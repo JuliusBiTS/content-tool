@@ -3,6 +3,7 @@ import { subscribeSync, type SyncState } from '../lib/sync'
 import { refreshAll } from '../lib/refresh'
 import { useRefreshState } from '../hooks/useRefresh'
 import { useAuth } from '../lib/auth'
+import { Icon } from './Icon'
 import { tr } from '../lib/i18n'
 
 /** Status + manual "update everything now" button. */
@@ -43,7 +44,7 @@ export function SyncPill() {
       className={`flex items-center gap-1.5 text-xs ${color} disabled:cursor-default`}
     >
       <span className={'inline-block ' + (busy ? 'animate-spin' : '')} aria-hidden>
-        ↻
+        <Icon name="refresh" />
       </span>
       {label}
     </button>

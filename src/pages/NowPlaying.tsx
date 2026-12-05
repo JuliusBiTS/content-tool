@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Stage } from '../components/Stage'
+import { Icon } from '../components/Icon'
+import { useExtras } from '../hooks/useShow'
 import { TitleTreatment } from '../components/TitleTreatment'
 import { useToast } from '../components/Toast'
 import { useItem } from '../hooks/useData'
@@ -17,6 +19,7 @@ export function NowPlaying() {
   const item = useItem(id)
   const next = useNextEpisode(item)
   const accent = usePosterAccent(item)
+  const extras = useExtras(item)
   const [busy, setBusy] = useState(false)
 
   if (!item) return <div className="grid min-h-dvh place-items-center text-muted">…</div>
@@ -43,6 +46,7 @@ export function NowPlaying() {
   return (
     <Stage
       backdrop={item.backdrop_url}
+      scenes={extras?.scenes}
       accent={accent}
       minH="100dvh"
       className="items-center justify-center px-6 text-center"
@@ -51,7 +55,7 @@ export function NowPlaying() {
         onClick={() => navigate(-1)}
         className="absolute left-4 top-5 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-lg backdrop-blur"
       >
-        ‹
+        <Icon name="back" size={20} />
       </button>
 
       <div className="flex flex-col items-center">
@@ -73,7 +77,8 @@ export function NowPlaying() {
           className="mt-8 rounded-full px-10 py-4 text-lg font-semibold text-white shadow-2xl active:scale-95 disabled:opacity-50"
           style={{ background: 'var(--scene-accent)' }}
         >
-          ▶ {tr('Los', 'Play')}
+          <Icon name="play" className="mr-2" />
+          {tr('Los', 'Play')}
         </button>
       </div>
     </Stage>

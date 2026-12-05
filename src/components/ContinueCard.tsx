@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Poster } from './Poster'
+import { Icon } from './Icon'
+import { morphToItem } from '../lib/morph'
 import { QuickPositionSheet } from './QuickPositionSheet'
 import { bumpProgress, setPosition } from '../lib/repo'
 import { bumpFx } from '../lib/fx'
@@ -51,7 +53,9 @@ export function ContinueCard({ item, fresh = false }: { item: Item; fresh?: bool
       <div
         className="flex gap-3 rounded-card border border-border bg-surface p-3"
         style={accent ? ({ ['--scene-accent' as string]: accent } as React.CSSProperties) : undefined}
-        onClick={() => navigate(`/item/${item.id}`, { viewTransition: true })}
+        data-item={item.id}
+        onClick={(e) => morphToItem(e.currentTarget, item.id, () => void navigate(`/item/${item.id}`))}
+        onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && morphToItem(e.currentTarget, item.id, () => void navigate(`/item/${item.id}`))}
         role="button"
         tabIndex={0}
       >
@@ -94,10 +98,11 @@ export function ContinueCard({ item, fresh = false }: { item: Item; fresh?: bool
                 void onBump()
               }}
               disabled={busy}
-              className="flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold text-white active:scale-[0.97] disabled:opacity-50"
+              className="flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2.5 text-sm font-semibold text-white transition-[filter,transform] hover:brightness-110 active:scale-[0.97] disabled:opacity-50"
               style={{ background: 'var(--scene-accent)' }}
             >
-              ▶ {actionLabel}
+              <Icon name="play" />
+              <span className="truncate">{actionLabel}</span>
             </button>
             <button
               onClick={(e) => {
@@ -107,7 +112,7 @@ export function ContinueCard({ item, fresh = false }: { item: Item; fresh?: bool
               aria-label={tr('Genaue Position setzen', 'Set exact position')}
               className="rounded-lg border border-border px-3 py-2.5 text-sm text-muted active:scale-[0.97]"
             >
-              ⋯
+              <Icon name="more" size={18} />
             </button>
           </div>
         </div>

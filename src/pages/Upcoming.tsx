@@ -4,6 +4,7 @@ import { markAiringSeen } from '../lib/airing'
 import { refreshAll } from '../lib/refresh'
 import { setPosition } from '../lib/repo'
 import { bumpFx } from '../lib/fx'
+import { Icon } from '../components/Icon'
 import { useUpcoming } from '../hooks/useAiring'
 import { useRefreshState } from '../hooks/useRefresh'
 import { hasTime, localDayKey } from '../lib/showLogic'
@@ -81,7 +82,7 @@ export function Upcoming() {
           className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm disabled:opacity-60"
         >
           <span className={refresh.refreshing ? 'inline-block animate-spin' : ''} aria-hidden>
-            ↻
+            <Icon name="refresh" />
           </span>
           {refresh.refreshing ? tr('Prüfe…', 'Checking…') : tr('Aktualisieren', 'Refresh')}
         </button>
@@ -94,14 +95,16 @@ export function Upcoming() {
       {entries === null && (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-card bg-surface" />
+            <div key={i} className="skeleton h-20" />
           ))}
         </div>
       )}
 
       {entries?.length === 0 && (
         <div className="mt-16 text-center">
-          <div className="text-4xl">📡</div>
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-accent-soft text-accent">
+            <Icon name="signal" size={30} />
+          </div>
           <p className="mt-3 font-medium">{tr('Nichts angekündigt.', 'Nothing announced.')}</p>
           <p className="mt-1 text-sm text-muted">
             {tr('Für deine laufenden Serien sind gerade keine Folgen im Zeitraum.', 'No episodes of the shows you follow in this period.')}
@@ -132,7 +135,7 @@ function Row({ e }: { e: AiringEntry }) {
 
   return (
     <div className="flex gap-3 rounded-card border border-border bg-surface p-2.5">
-      <Link to={`/item/${e.item.id}`} viewTransition className="shrink-0">
+      <Link to={`/item/${e.item.id}`} className="shrink-0">
         <div className="h-16 w-28 overflow-hidden rounded-md bg-surface-2">
           {e.episode.still ? (
             <img
@@ -153,7 +156,7 @@ function Row({ e }: { e: AiringEntry }) {
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <Link to={`/item/${e.item.id}`} viewTransition className="truncate text-sm font-medium">
+        <Link to={`/item/${e.item.id}`} className="truncate text-sm font-medium">
           {e.item.title}
         </Link>
         <div className="truncate text-xs text-muted">
@@ -180,7 +183,8 @@ function Row({ e }: { e: AiringEntry }) {
           }}
           className="my-auto shrink-0 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
         >
-          {e.unit === 'chapter' ? tr('📖 Gelesen', '📖 Read') : tr('▶ Gesehen', '▶ Watched')}
+          <Icon name={e.unit === 'chapter' ? 'book' : 'play'} className="mr-1.5" />
+          {e.unit === 'chapter' ? tr('Gelesen', 'Read') : tr('Gesehen', 'Watched')}
         </button>
       )}
     </div>

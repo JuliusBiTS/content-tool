@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LanguageSwitch } from '../components/LanguageSwitch'
+import { Logo } from '../components/SideNav'
 import { useAuth } from '../lib/auth'
 import { isUsernameAccount, loginToEmail } from '../lib/username'
 import { tr } from '../lib/i18n'
@@ -48,9 +49,7 @@ export function Login() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-12">
       <div className="mb-8 text-center">
-        <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-accent text-2xl">
-          ▶
-        </div>
+        <Logo className="mx-auto mb-4 h-16 w-16 !rounded-2xl" />
         <h1 className="text-2xl font-bold">MediaLog</h1>
         <p className="mt-1 text-sm text-muted">
           {tr('Serien, Filme, Anime & Bücher — Fortschritt in einem Tap.', 'Series, movies, anime & books — track progress in one tap.')}

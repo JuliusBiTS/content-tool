@@ -201,21 +201,49 @@ async function pullTable<T>(
       .select('*')
       .gt(cursorCol, cursor)
       .order(cursorCol, { ascending: true })
-      .limit(500)
+      .limit(PAGE)
     if (error) throw error
     const rows = (data ?? []) as T[]
     if (!rows.length) break
 
-    // Don't clobber rows that still have unsynced local edits.
-    const pendingIds = new Set(
-      (await db.outbox.toArray()).filter((o) => o.table === table).map((o) => o.row_id),
-    )
-    const safeRows = rows.filter((r) => !pendingIds.has((r as { id: string }).id))
-    if (safeRows.length) await apply(safeRows)
+    await applyPulled(table, rows, apply)
 
     cursor = (rows[rows.length - 1] as Record<string, string>)[cursorCol]
+    // a full page may cut through rows sharing one timestamp (bulk writes):
+    // fetch all of that moment before moving past it
+    if (rows.length === PAGE) await pullMoment(table, cursorCol, cursor, apply)
     await setMeta(key, cursor)
-    if (rows.length < 500) break
+    if (rows.length < PAGE) break
+  }
+}
+
+const PAGE = 500
+
+/** Don't clobber rows that still have unsynced local edits. */
+async function applyPulled<T>(table: string, rows: T[], apply: (rows: T[]) => Promise<unknown>): Promise<void> {
+  const pendingIds = new Set(
+    (await db.outbox.toArray()).filter((o) => o.table === table).map((o) => o.row_id),
+  )
+  const safeRows = rows.filter((r) => !pendingIds.has((r as { id: string }).id))
+  if (safeRows.length) await apply(safeRows)
+}
+
+async function pullMoment<T>(
+  table: 'items' | 'events' | 'episode_notes',
+  cursorCol: 'updated_at' | 'created_at',
+  moment: string,
+  apply: (rows: T[]) => Promise<unknown>,
+): Promise<void> {
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('*')
+      .eq(cursorCol, moment)
+      .order('id')
+      .range(from, from + PAGE - 1)
+    if (error) throw error
+    await applyPulled(table, (data ?? []) as T[], apply)
+    if ((data ?? []).length < PAGE) return
   }
 }
 
@@ -246,6 +274,7 @@ export async function resetSyncCache(): Promise<void> {
   // derived caches too: they reveal which shows the previous account follows
   await db.shows.clear()
   await db.releases.clear()
+  await db.extras.clear()
   await db.meta.where('key').startsWith('sync:').delete()
   await refreshPending()
 }

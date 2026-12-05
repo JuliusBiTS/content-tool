@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { tr } from '../lib/i18n'
+import { Icon } from './Icon'
 
 /**
  * Drag to reorder with mouse or finger (by the handle, so the page still
@@ -83,7 +84,7 @@ export function SortableList<T extends { id: string }>({
               className="flex w-9 shrink-0 cursor-grab touch-none select-none flex-col items-center justify-center text-muted active:cursor-grabbing"
             >
               <span className="text-xs tabular-nums">{index + 1}</span>
-              <span aria-hidden>≡</span>
+              <Icon name="grip" size={18} />
             </button>
             <div className="min-w-0 flex-1">{render(row)}</div>
           </li>

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Stage } from './Stage'
+import { Icon } from './Icon'
 import { TitleTreatment } from './TitleTreatment'
 import { useToast } from './Toast'
 import { bumpProgress, setPosition } from '../lib/repo'
@@ -46,10 +47,10 @@ export function HomeHero({ item, fresh = false }: { item: Item; fresh?: boolean 
     <Stage
       backdrop={item.backdrop_url}
       accent={accent}
-      minH="17rem"
-      className="cursor-pointer overflow-hidden rounded-card px-4 pb-4 pt-10"
+      minH="clamp(17rem, 44vh, 28rem)"
+      className="cursor-pointer overflow-hidden rounded-2xl px-4 pb-4 pt-10 ring-1 ring-white/10 lg:px-7 lg:pb-6"
     >
-      <div onClick={() => navigate(`/item/${item.id}`, { viewTransition: true })}>
+      <div onClick={() => void navigate(`/item/${item.id}`)} className="rise">
         <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-white/70">
           {tr('Weiterschauen', 'Continue watching')}
           {fresh && (
@@ -82,7 +83,8 @@ export function HomeHero({ item, fresh = false }: { item: Item; fresh?: boolean 
         className="mt-3 w-full rounded-lg py-3 font-semibold text-white shadow-lg active:scale-[0.98] disabled:opacity-50"
         style={{ background: 'var(--scene-accent)' }}
       >
-        ▶ {label}
+        <Icon name="play" className="mr-2" />
+        {label}
       </button>
     </Stage>
   )

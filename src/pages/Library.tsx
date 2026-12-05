@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { ItemLink } from '../components/ItemLink'
 import { LibraryTabs } from '../components/LibraryTabs'
 import { Poster } from '../components/Poster'
 import { useLibrary, type LibraryFilter } from '../hooks/useData'
+import { useProgressive } from '../hooks/useProgressive'
 import { positionLabel, progressFraction } from '../lib/progress'
 import { SORT_OPTIONS, finishedKey, type LibrarySort } from '../lib/sorting'
 import type { ItemStatus, MediaKind } from '../lib/types'
@@ -48,7 +49,7 @@ export function Library() {
     query: '',
     sort: savedSort(),
   })
-  const items = useLibrary(filter)
+  const items = useProgressive(useLibrary(filter))
 
   return (
     <div className="px-4 pb-28 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
@@ -110,7 +111,7 @@ export function Library() {
       {items === undefined ? (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
           {Array.from({ length: 9 }).map((_, i) => (
-            <div key={i} className="aspect-[2/3] animate-pulse rounded-lg bg-surface" />
+            <div key={i} className="skeleton aspect-[2/3] !rounded-lg" />
           ))}
         </div>
       ) : items.length === 0 ? (
@@ -120,7 +121,7 @@ export function Library() {
           {items.map((item) => {
             const frac = progressFraction(item)
             return (
-              <Link key={item.id} to={`/item/${item.id}`} viewTransition>
+              <ItemLink key={item.id} id={item.id}>
                 <div className="relative">
                   <Poster
                     url={item.poster_url}
@@ -143,7 +144,7 @@ export function Library() {
                     ? fmtDay(finishedKey(item))
                     : positionLabel(item)}
                 </p>
-              </Link>
+              </ItemLink>
             )
           })}
         </div>

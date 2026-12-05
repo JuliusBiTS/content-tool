@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LibraryTabs } from '../components/LibraryTabs'
 import { Poster } from '../components/Poster'
+import { Icon } from '../components/Icon'
+import { ItemLink } from '../components/ItemLink'
 import { useHistory } from '../hooks/useData'
 import {
   describeProgress,
@@ -133,7 +135,7 @@ export function History() {
       {entries === undefined && (
         <div className="space-y-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-20 animate-pulse rounded-card bg-surface" />
+            <div key={i} className="skeleton h-20" />
           ))}
         </div>
       )}
@@ -199,7 +201,7 @@ function Row({ e }: { e: HistoryEntry }) {
 
   return (
     <div className="flex gap-3 rounded-card border border-border bg-surface p-2.5">
-      <Link to={`/item/${item.id}`} viewTransition className="shrink-0">
+      <ItemLink id={item.id} className="shrink-0">
         <Poster
           url={item.poster_url}
           title={item.title}
@@ -207,10 +209,10 @@ function Row({ e }: { e: HistoryEntry }) {
           accent={item.metadata.accent}
           className="h-[4.5rem] w-12"
         />
-      </Link>
+      </ItemLink>
 
       <div className="flex min-w-0 flex-1 flex-col justify-center">
-        <Link to={`/item/${item.id}`} viewTransition className="truncate text-sm font-medium">
+        <Link to={`/item/${item.id}`} className="truncate text-sm font-medium">
           {item.title}
         </Link>
         <div className="truncate text-xs text-muted">
@@ -219,7 +221,10 @@ function Row({ e }: { e: HistoryEntry }) {
 
         <div className="mt-0.5 flex items-center gap-3 text-[11px] text-muted">
           {e.kind === 'finish' && item.rating != null && (
-            <span className="text-[var(--color-accent)]">★ {(item.rating / 2).toFixed(1)}</span>
+            <span className="text-[var(--color-accent)]">
+              <Icon name="star" filled className="mr-0.5" />
+              {(item.rating / 2).toFixed(1)}
+            </span>
           )}
           {e.kind === 'finish' &&
             (editing ? (

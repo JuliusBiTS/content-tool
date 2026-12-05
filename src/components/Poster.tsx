@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import clsx from 'clsx'
-import { KIND_EMOJI } from '../lib/kinds'
+import { Icon, KIND_ICON } from './Icon'
 import type { MediaKind } from '../lib/types'
 
 interface Props {
@@ -13,36 +13,41 @@ interface Props {
 }
 
 export function Poster({ url, title, kind, accent, className }: Props) {
-  const [loaded, setLoaded] = useState(false)
+  // remember which address has arrived, so a new one fades in again
+  const [loaded, setLoaded] = useState<string | null>(null)
+  const [broken, setBroken] = useState<string | null>(null)
+  const show = !!url && broken !== url
+  const ready = loaded === url
 
   return (
     <div
-      className={clsx('relative shrink-0 overflow-hidden rounded-lg bg-surface-2', className)}
+      data-poster
+      className={clsx('relative shrink-0 overflow-hidden rounded-lg bg-surface-2 ring-1 ring-inset ring-white/5', className)}
       style={
-        accent && !loaded
+        accent && !ready
           ? { background: `linear-gradient(160deg, ${accent}, var(--color-surface-2))` }
           : undefined
       }
     >
-      {url ? (
+      {show ? (
         <img
           src={url}
           alt={title}
           loading="lazy"
           decoding="async"
-          onLoad={() => setLoaded(true)}
-          className={clsx(
-            'h-full w-full object-cover transition-opacity duration-300',
-            loaded ? 'opacity-100' : 'opacity-0',
-          )}
+          // a cached poster must be visible at once, or it cannot fly between pages
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth > 0 && loaded !== url) setLoaded(url)
+          }}
+          onLoad={() => setLoaded(url)}
+          onError={() => setBroken(url)}
+          className={clsx('h-full w-full object-cover transition-opacity duration-500', ready ? 'opacity-100' : 'opacity-0')}
         />
       ) : (
-        <div className="grid h-full w-full place-items-center text-2xl opacity-60">
-          {KIND_EMOJI[kind]}
+        <div className="grid h-full w-full place-items-center bg-gradient-to-br from-white/[0.06] to-transparent text-muted">
+          <Icon name={KIND_ICON[kind]} size="42%" className="max-h-9 max-w-9 opacity-70" />
         </div>
       )}
     </div>
   )
 }
-
-export { KIND_EMOJI }

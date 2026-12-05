@@ -22,6 +22,8 @@
 /* Per-scope accent (poster colour). Falls back to the brand accent. */
 :root {
   --scene-accent: var(--color-accent);
+  /* native controls (checkboxes, date pickers, scrollbars) follow the dark app */
+  color-scheme: dark;
 }
 
 /* ---------- Base ---------- */
@@ -113,6 +115,8 @@ h2,
  * keeps the compositor from snapping to the pixel grid at all.
  */
 .stage-bg img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -120,7 +124,7 @@ h2,
   transform-origin: 50% 32%;
   transform: scale(1.012) rotate(0.02deg);
   backface-visibility: hidden;
-  transition: opacity 1.2s ease;
+  transition: opacity 1.8s ease;
 }
 /* starts only once the picture is there, so it never pops in mid-move */
 .stage-bg img.is-ready {
@@ -141,6 +145,24 @@ h2,
     radial-gradient(120% 80% at 50% 0%, transparent 40%, rgb(11 11 15 / 0.5) 100%);
 }
 
+.stage-bg.is-offscreen img {
+  animation-play-state: paused;
+}
+
+/* full-width stage (detail page): shade the side the words are on, and let the
+   picture melt into the page on wide screens */
+@media (min-width: 1024px) {
+  .stage-wide .stage-bg img {
+    object-position: 50% 22%;
+  }
+  .stage-wide .stage-bg::after {
+    background:
+      linear-gradient(to bottom, rgb(11 11 15 / 0.15) 0%, rgb(11 11 15 / 0.35) 55%, var(--color-bg) 100%),
+      linear-gradient(to right, rgb(11 11 15 / 0.9) 0%, rgb(11 11 15 / 0.55) 32%, transparent 68%),
+      linear-gradient(to left, rgb(11 11 15 / 0.45), transparent 18%);
+  }
+}
+
 /* Scene glow tinted by the poster colour */
 .scene-glow::before {
   content: '';
@@ -157,6 +179,93 @@ h2,
 }
 
 /* ---------- Motion ---------- */
+/* staged entrance: set --i to the position in the sequence */
+.rise {
+  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 60ms);
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* loading placeholder: a soft light passing over it */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.055) 50%, transparent 80%);
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+@keyframes shimmer {
+  to { transform: translateX(100%); }
+}
+
+/* horizontal rows fade out at the right edge instead of being cut off */
+.edge-fade {
+  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+}
+
+/* posters answer the pointer */
+@media (hover: hover) {
+  [data-item] [data-poster] {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  }
+  [data-item]:hover [data-poster] {
+    transform: translateY(-4px) scale(1.025);
+    box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(255 255 255 / 0.14);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* full-screen moments (finale, trailer) */
+.finale {
+  animation: curtain 0.5s ease both;
+}
+@keyframes curtain {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* the blur is done on a quarter-size layer and scaled up: a sixteenth of the
+   work, and nothing about it moves */
+.finale-art {
+  position: absolute;
+  top: 37.5%;
+  left: 37.5%;
+  width: 25%;
+  height: 25%;
+  object-fit: cover;
+  opacity: 0.45;
+  filter: blur(7px) saturate(1.3);
+  transform: scale(5);
+}
+
+.finale-poster {
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9), 0 0 90px -20px var(--scene-accent);
+}
+
+/* the poster flying between pages */
+::view-transition-group(hero-poster) {
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.1, 1);
+}
+::view-transition-old(hero-poster),
+::view-transition-new(hero-poster) {
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0.6rem;
+}
 @keyframes pop {
   0% { transform: scale(1); }
   40% { transform: scale(1.18); }
@@ -183,7 +292,7 @@ h2,
 /* View Transitions: quick fade-through, respects reduced-motion below */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.22s;
+  animation-duration: 0.3s;
 }
 
 @media (prefers-reduced-motion: reduce) {

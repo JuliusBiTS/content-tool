@@ -16,6 +16,7 @@ import { BottomNav } from './components/BottomNav'
 import { SideNav } from './components/SideNav'
 import { AddSheet } from './components/AddSheet'
 import { InstallHint } from './components/InstallHint'
+import { Finale } from './components/Finale'
 import { Onboarding } from './components/Onboarding'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
@@ -37,8 +38,15 @@ const ResetPassword = lazy(() =>
 )
 
 const Loading = () => (
-  <div className="grid min-h-[40vh] place-items-center text-muted">…</div>
+  <div role="status" className="space-y-3 p-4 lg:p-8">
+    <div className="skeleton h-8 w-48 !rounded-lg" />
+    <div className="skeleton h-64" />
+    <div className="skeleton h-24" />
+  </div>
 )
+
+/** fetch the detail page ahead of time, so a tapped poster can fly there at once */
+const warmUp = () => void import('./pages/ItemDetail')
 
 function Shell() {
   const { ready, userId, localOnly, passwordRecovery } = useAuth()
@@ -51,6 +59,11 @@ function Shell() {
   useEffect(() => {
     if (userId && !localOnly) void runSync()
   }, [userId, localOnly])
+
+  useEffect(() => {
+    const t = setTimeout(warmUp, 1200)
+    return () => clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     if (!userId || localOnly) return
@@ -139,6 +152,7 @@ function Shell() {
       {!fullBleed && <BottomNav onAdd={openAdd} />}
       <AddSheet open={addOpen} prefill={addPrefill} onClose={() => setAddOpen(false)} />
       <InstallHint />
+      <Finale />
       <Onboarding />
     </div>
   )

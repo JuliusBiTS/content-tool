@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type {
   EpisodeNote,
+  ExtrasCache,
   Item,
   ListEntry,
   ListMember,
@@ -29,6 +30,7 @@ class MediaLogDB extends Dexie {
   lists!: EntityTable<SharedList, 'id'>
   listMembers!: Table<ListMember, [string, string]>
   listEntries!: EntityTable<ListEntry, 'id'>
+  extras!: EntityTable<ExtrasCache, 'key'>
   palettes!: EntityTable<{ url: string; hex: string }, 'url'>
 
   constructor() {
@@ -78,6 +80,20 @@ class MediaLogDB extends Dexie {
       lists: 'id',
       listMembers: '[list_id+user_id], list_id',
       listEntries: 'id, list_id',
+    })
+    this.version(6).stores({
+      items: 'id, status, kind, updated_at, sort_title',
+      events: 'id, item_id, occurred_at',
+      episodeNotes: 'id, item_id, updated_at',
+      outbox: 'id, created_at',
+      meta: 'key',
+      shows: 'tmdbId, fetchedAt',
+      releases: 'key, fetchedAt',
+      palettes: 'url',
+      lists: 'id',
+      listMembers: '[list_id+user_id], list_id',
+      listEntries: 'id, list_id',
+      extras: 'key',
     })
   }
 }

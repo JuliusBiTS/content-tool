@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const server = vi.hoisted(() => ({
   mode: 'ok' as 'ok' | 'offline' | 'hang' | 'rejected',
   writes: [] as { table: string; op: string }[],
+  /** rows of the items table, for pull tests */
+  rows: [] as Record<string, string>[],
 }))
 
 vi.mock('./supabase', () => {
@@ -19,11 +21,33 @@ vi.mock('./supabase', () => {
   }
   const from = (table: string) => {
     const b: Record<string, unknown> = {}
-    for (const m of ['select', 'gt', 'order', 'limit', 'eq']) b[m] = () => b
-    for (const op of ['upsert', 'update', 'delete']) {
-      b[op] = () => (server.writes.push({ table, op }), b)
+    let keep = (_: Record<string, string>) => true
+    let window: [number, number] = [0, 999]
+    let writing = false
+    b.select = () => b
+    b.order = () => b
+    b.gt = (col: string, v: string) => {
+      const prev = keep
+      keep = (r) => prev(r) && Date.parse(r[col]) > Date.parse(v)
+      return b
     }
-    b.then = (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => respond().then(res, rej)
+    b.eq = (col: string, v: string) => {
+      const prev = keep
+      keep = (r) => prev(r) && r[col] === v
+      return b
+    }
+    b.limit = (n: number) => ((window = [0, n - 1]), b)
+    b.range = (a: number, z: number) => ((window = [a, z]), b)
+    for (const op of ['upsert', 'update', 'delete']) {
+      b[op] = () => (server.writes.push({ table, op }), (writing = true), b)
+    }
+    b.then = (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
+      respond()
+        .then((r) => {
+          if (writing || server.mode !== 'ok' || table !== 'items') return r
+          return { data: server.rows.filter(keep).slice(window[0], window[1] + 1), error: null }
+        })
+        .then(res, rej)
     return b
   }
   return {
@@ -33,7 +57,7 @@ vi.mock('./supabase', () => {
 })
 
 const { db } = await import('./db')
-const { flushOutbox, switchAccount } = await import('./sync')
+const { flushOutbox, runSync, switchAccount } = await import('./sync')
 
 const queued = (id: string) => ({
   id,
@@ -61,7 +85,19 @@ const counts = async () =>
 beforeEach(async () => {
   server.mode = 'ok'
   server.writes = []
+  server.rows = []
   await Promise.all(db.tables.map((t) => t.clear()))
+})
+
+// first: a later test leaves a sync hanging on purpose
+describe('pulling a library written in one go', () => {
+  it('gets every row even when more than a page shares one timestamp', async () => {
+    const moment = '2026-12-07T10:00:00Z'
+    server.rows = Array.from({ length: 1203 }, (_, i) => ({ id: 'r' + String(i).padStart(4, '0'), updated_at: moment, created_at: moment }))
+    server.rows.push({ id: 'later', updated_at: '2026-12-07T11:00:00Z', created_at: '2026-12-07T11:00:00Z' })
+    await runSync()
+    expect(await db.items.count()).toBe(1204)
+  })
 })
 
 describe('flushOutbox (before logging out)', () => {

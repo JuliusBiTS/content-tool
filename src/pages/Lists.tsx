@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LibraryTabs } from '../components/LibraryTabs'
 import { Poster } from '../components/Poster'
+import { Icon } from '../components/Icon'
 import { useListRefresh, useLists, useListsUnsupported } from '../hooks/useLists'
 import { useAuth } from '../lib/auth'
 import { tr } from '../lib/i18n'
@@ -71,8 +72,9 @@ export function Lists() {
                 {open} {open === 1 ? tr('Titel offen', 'title to watch') : tr('Titel offen', 'titles to watch')}
               </span>
               <span className="truncate text-xs text-muted">
+                {members.length > 1 && <Icon name="users" className="mr-1" />}
                 {members.length > 1
-                  ? `👥 ${members.map((m) => (m.user_id === userId ? tr('du', 'you') : m.name)).join(', ')}`
+                  ? members.map((m) => (m.user_id === userId ? tr('du', 'you') : m.name)).join(', ')
                   : tr('Nur du', 'Only you')}
               </span>
             </div>

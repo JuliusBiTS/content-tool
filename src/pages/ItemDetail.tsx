@@ -18,7 +18,12 @@ import {
   softDelete,
   startRewatch,
 } from '../lib/repo'
-import { bumpFx, celebrate, spoilerGuard } from '../lib/fx'
+import { bumpFx, spoilerGuard } from '../lib/fx'
+import { CastRow } from '../components/CastRow'
+import { Icon } from '../components/Icon'
+import { Trailer } from '../components/Trailer'
+import { useExtras } from '../hooks/useShow'
+import { morphBack } from '../lib/morph'
 import { getWatchProviders, type Provider } from '../lib/tmdb'
 import { nextActionLabel, positionLabel, progressFraction, realSeasons } from '../lib/progress'
 import { KIND_LABEL } from '../lib/kinds'
@@ -55,6 +60,8 @@ export function ItemDetail() {
   const next = useNextEpisode(item)
   const release = useRelease(item)
   const accent = usePosterAccent(item)
+  const extras = useExtras(item)
+  const [trailerOpen, setTrailerOpen] = useState(false)
   const [quickOpen, setQuickOpen] = useState(false)
   const [listOpen, setListOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -71,7 +78,17 @@ export function ItemDetail() {
     }
   }, [item?.source, item?.source_id])
 
-  if (item === undefined) return <div className="p-8 text-center text-muted">{tr('Lädt…', 'Loading…')}</div>
+  if (item === undefined) {
+    return (
+      <div role="status" aria-label={tr('Lädt…', 'Loading…')} className="space-y-4">
+        <div className="skeleton h-[clamp(23rem,58vh,40rem)] !rounded-none" />
+        <div className="mx-auto max-w-6xl space-y-3 px-4 lg:px-8">
+          <div className="skeleton h-20" />
+          <div className="skeleton h-40" />
+        </div>
+      </div>
+    )
+  }
   if (!item) {
     return (
       <div className="p-8 text-center text-muted">
@@ -115,10 +132,8 @@ export function ItemDetail() {
     void posterRef.current?.offsetWidth
     posterRef.current?.classList.add('animate-punch')
     const prev = item!.current_position
-    const wasDone = item!.status === 'done'
     try {
       const updated = await bumpProgress(item!)
-      if (updated.status === 'done' && !wasDone) celebrate(accent ?? undefined)
       toast.show(positionLabel(updated), {
         label: tr('Rückgängig', 'Undo'),
         run: () => void setPosition(updated, prev),
@@ -133,36 +148,57 @@ export function ItemDetail() {
       ? `${nextActionLabel(item)} · ${next.name}`
       : nextActionLabel(item)
 
+  const goBack = () =>
+    morphBack(item.id, () => {
+      // opened directly (link, notification): there is nothing to go back to
+      if (window.history.state?.idx > 0) void navigate(-1)
+      else void navigate('/')
+    })
+  const rise = (i: number) => ({ ['--i' as string]: i }) as React.CSSProperties
+
   return (
     <div
-      className="mx-auto max-w-5xl pb-28 lg:pb-10"
+      className="pb-28 lg:pb-10"
       style={accent ? ({ ['--scene-accent' as string]: accent } as React.CSSProperties) : undefined}
     >
-      <Stage backdrop={item.backdrop_url} accent={accent} minH="20rem" className="px-4 pb-5 pt-16 lg:px-8 lg:pt-20">
+      <Stage
+        wide
+        backdrop={item.backdrop_url}
+        scenes={extras?.scenes}
+        accent={accent}
+        minH="clamp(23rem, 58vh, 40rem)"
+        className="px-4 pb-5 pt-16 lg:px-8 lg:pb-8 lg:pt-20"
+      >
         <button
-          onClick={() => navigate(-1)}
-          className="absolute left-3 top-4 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-lg backdrop-blur"
+          onClick={goBack}
+          aria-label={tr('Zurück', 'Back')}
+          className="absolute left-3 grid h-10 w-10 place-items-center rounded-full bg-black/55 transition-colors hover:bg-black/75 lg:left-5"
+          style={{ top: 'max(1rem, env(safe-area-inset-top))' }}
         >
-          ‹
+          <Icon name="back" size={20} />
         </button>
 
-        <div className="flex items-end gap-4">
-          <div ref={posterRef}>
+        <div className="mx-auto w-full max-w-[68rem]">
+        <div className="flex items-end gap-4 lg:gap-7">
+          <div ref={posterRef} data-hero={item.id}>
             <Poster
               url={item.poster_url}
               title={item.title}
               kind={item.kind}
-              className="h-40 w-28 shrink-0 shadow-2xl sm:h-48 sm:w-32"
+              className="h-40 w-28 shrink-0 shadow-2xl sm:h-48 sm:w-32 lg:h-64 lg:w-44 lg:rounded-xl"
             />
           </div>
           <div className="min-w-0 flex-1 pb-1">
-            <TitleTreatment logo={item.metadata.logo_url} title={item.title} maxH="4.5rem" />
+            <div className="rise" style={rise(0)}>
+              <TitleTreatment logo={item.metadata.logo_url} title={item.title} maxH="clamp(4.5rem, 12vh, 8rem)" />
+            </div>
+            <div className="rise" style={rise(1)}>
             {item.metadata.tagline && (
-              <p className="mt-1.5 line-clamp-2 text-sm italic text-muted">
+              <p className="mt-1.5 line-clamp-2 text-sm italic text-white/75 lg:mt-3 lg:text-base">
                 {item.metadata.tagline}
               </p>
             )}
-            <p className="mt-1.5 text-sm text-muted">
+            <p className="mt-1.5 text-sm text-white/65">
               {item.metadata.year ?? '—'} · {KIND_LABEL[item.kind]}
               {show?.status === 'Ended' ? ` · ${tr('abgeschlossen', 'ended')}` : ''}
               {item.metadata.rewatches
@@ -188,10 +224,12 @@ export function ItemDetail() {
                 )}
               </div>
             )}
+            </div>
           </div>
         </div>
 
-        <p className="mt-4 text-sm font-medium">{positionLabel(item)}</p>
+        <div className="rise lg:max-w-2xl" style={rise(2)}>
+        <p className="mt-4 text-sm font-medium lg:mt-6">{positionLabel(item)}</p>
         {frac != null && (
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
             <div
@@ -201,14 +239,17 @@ export function ItemDetail() {
           </div>
         )}
 
-        <div className="mt-4 flex gap-2">
+        </div>
+
+        {/* phones: the main action gets a row of its own */}
+        <div className="rise mt-4 flex flex-wrap gap-2 sm:flex-nowrap lg:max-w-2xl" style={rise(3)}>
           {item.status === 'done' && !(isEpisodic && frac != null && frac < 1) ? (
             <button
               onClick={() => void startRewatch(item)}
-              className="flex-1 rounded-lg py-3 font-semibold text-white shadow-lg active:scale-[0.98]"
+              className="flex min-w-0 flex-1 basis-full items-center justify-center gap-2 rounded-xl py-3 font-semibold text-white shadow-lg transition-[filter,transform] hover:brightness-110 active:scale-[0.98] sm:basis-0"
               style={{ background: 'var(--scene-accent)' }}
             >
-              ↻{' '}
+              <Icon name="refresh" />
               {isEpisodic
                 ? tr('Neu schauen', 'Rewatch')
                 : item.kind === 'book' || item.kind === 'manga'
@@ -219,15 +260,26 @@ export function ItemDetail() {
             <button
               onClick={() => void bump()}
               disabled={busy}
-              className="flex-1 truncate rounded-lg py-3 font-semibold text-white shadow-lg active:scale-[0.98] disabled:opacity-50"
+              className="flex min-w-0 flex-1 basis-full items-center justify-center gap-2 rounded-xl px-3 py-3 font-semibold text-white shadow-lg transition-[filter,transform] hover:brightness-110 active:scale-[0.98] disabled:opacity-50 sm:basis-0"
               style={{ background: 'var(--scene-accent)' }}
             >
-              ▶ {nextLabel}
+              <Icon name="play" />
+              <span className="truncate">{nextLabel}</span>
+            </button>
+          )}
+          {extras?.trailer && (
+            <button
+              onClick={() => setTrailerOpen(true)}
+              aria-label="Trailer"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-black/50 px-3 py-3 font-medium transition-colors hover:bg-white/10 sm:flex-none sm:px-4"
+            >
+              <Icon name="playCircle" size={20} />
+              <span>Trailer</span>
             </button>
           )}
           <button
             onClick={() => setQuickOpen(true)}
-            className="rounded-lg border border-white/20 bg-black/30 px-4 py-3 font-medium backdrop-blur"
+            className="flex-1 rounded-xl border border-white/20 bg-black/50 px-3 py-3 font-medium transition-colors hover:bg-white/10 sm:flex-none sm:px-4"
           >
             {tr('Position', 'Position')}
           </button>
@@ -235,15 +287,16 @@ export function ItemDetail() {
             <button
               onClick={() => navigate(`/watch/${item.id}`)}
               aria-label={tr('Kino-Modus', 'Cinema mode')}
-              className="rounded-lg border border-white/20 bg-black/30 px-3 py-3 backdrop-blur"
+              className="grid place-items-center rounded-xl border border-white/20 bg-black/50 px-3 py-3 transition-colors hover:bg-white/10"
             >
-              ⛶
+              <Icon name="expand" size={20} />
             </button>
           )}
         </div>
+        </div>
       </Stage>
 
-      <div className="px-4 lg:grid lg:grid-cols-[1fr_18rem] lg:gap-10 lg:px-8">
+      <div className="mx-auto max-w-6xl px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10 lg:px-8">
         {/* main */}
         <div className="mt-6 min-w-0">
           {next && (next.still || next.airDate) && (
@@ -278,8 +331,12 @@ export function ItemDetail() {
           {recap.length > 0 && <Recap episodes={recap} stale={staleDays >= 14} />}
 
           {item.metadata.overview && (
-            <p className="text-sm leading-relaxed text-muted">{item.metadata.overview}</p>
+            <p className="rise max-w-prose text-sm leading-relaxed text-muted lg:text-[15px]" style={rise(0)}>
+              {item.metadata.overview}
+            </p>
           )}
+
+          {extras && <CastRow cast={extras.cast} />}
 
           {isEpisodic && seasons.length > 0 && !item.metadata.absoluteNumbering && (
             <section className="mt-6">
@@ -364,7 +421,8 @@ export function ItemDetail() {
             onClick={() => setListOpen(true)}
             className="w-full rounded-lg border border-border py-2.5 text-sm"
           >
-            ☷ {tr('Zu Liste hinzufügen', 'Add to a list')}
+            <Icon name="listPlus" className="mr-2" />
+            {tr('Zu Liste hinzufügen', 'Add to a list')}
           </button>
 
           <button
@@ -383,6 +441,9 @@ export function ItemDetail() {
 
       <QuickPositionSheet item={item} open={quickOpen} onClose={() => setQuickOpen(false)} />
       <AddToListSheet item={item} open={listOpen} onClose={() => setListOpen(false)} />
+      {trailerOpen && extras?.trailer && (
+        <Trailer videoKey={extras.trailer.key} title={item.title} onClose={() => setTrailerOpen(false)} />
+      )}
     </div>
   )
 }
@@ -447,7 +508,7 @@ function Recap({
         className="flex w-full items-center justify-between px-3 py-2.5 text-left"
       >
         <span className="text-sm font-medium">{tr('Was bisher geschah', 'Previously on')}</span>
-        <span className="text-xs text-muted">{open ? '▴' : '▾'}</span>
+        <Icon name={open ? 'up' : 'down'} className="text-muted" />
       </button>
       {open && (
         <div className="space-y-3 border-t border-border px-3 py-3">
@@ -543,10 +604,10 @@ function SeasonBlock({
                     }}
                     className="pr-1 text-xs text-muted"
                   >
-                    👁
+                    <Icon name="eye" size={16} />
                   </span>
                 ) : (
-                  watched && <span className="pr-1 text-xs text-[var(--scene-accent)]">✓</span>
+                  watched && <Icon name="check" size={16} className="mr-1 text-[var(--scene-accent)]" />
                 )}
               </button>
             )

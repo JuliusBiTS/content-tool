@@ -164,6 +164,23 @@ export interface ProgressEvent {
   created_at: string
 }
 
+export interface CastMember {
+  id: number
+  name: string
+  role: string
+  photo: string | null
+}
+
+/** Trailer, cast and scene pictures of a TMDB title (derived, never synced). */
+export interface ExtrasCache {
+  /** "tv:123:de" */
+  key: string
+  trailer: { key: string; name: string } | null
+  cast: CastMember[]
+  scenes: string[]
+  fetchedAt: string
+}
+
 /** A shared ("collaborative") list. */
 export interface SharedList {
   id: string

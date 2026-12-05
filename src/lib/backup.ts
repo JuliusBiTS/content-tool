@@ -210,15 +210,21 @@ export async function planRestore(backup: Backup, userId: string): Promise<Resto
 export async function applyRestore(plan: RestorePlan, ownerName: string): Promise<void> {
   type Row = Record<string, unknown>
   // parents before children: the server checks that they exist
-  for (const item of plan.items) {
+  // distinct, increasing moments: other devices page through rows by time
+  let tick = Date.now() - (plan.items.length + plan.events.length + plan.episodeNotes.length)
+  const moment = () => new Date(++tick).toISOString()
+  for (const planned of plan.items) {
+    const item = { ...planned, updated_at: moment() }
     await db.items.put(item)
     await enqueue('items', 'insert', item.id, item as unknown as Row)
   }
-  for (const e of plan.events) {
+  for (const planned of plan.events) {
+    const e = { ...planned, created_at: moment() }
     await db.events.put(e)
     await enqueue('events', 'insert', e.id, e as unknown as Row)
   }
-  for (const n of plan.episodeNotes) {
+  for (const planned of plan.episodeNotes) {
+    const n = { ...planned, updated_at: moment() }
     await db.episodeNotes.put(n)
     await enqueue('episode_notes', 'insert', n.id, n as unknown as Row)
   }

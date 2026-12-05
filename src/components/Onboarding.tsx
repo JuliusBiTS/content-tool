@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
+import { Icon } from './Icon'
 import { tr } from '../lib/i18n'
 
 const KEY = 'onboarding:done'
 
 const SLIDES = [
   {
-    icon: '▶',
+    icon: 'play' as const,
     title: tr('Ein Tap = geloggt', 'One tap, logged'),
     body: tr(
       'Auf der Startseite tippst du „+1“ – die nächste Folge ist eingetragen. Fehltipp? Der Rückgängig-Toast fängt ihn ab.',
@@ -14,7 +15,7 @@ const SLIDES = [
     ),
   },
   {
-    icon: '📅',
+    icon: 'calendar' as const,
     title: tr('Diese Woche', 'This week'),
     body: tr(
       'Neue Folgen deiner laufenden Serien, nach Tag sortiert. Optional als Push-Benachrichtigung.',
@@ -22,7 +23,7 @@ const SLIDES = [
     ),
   },
   {
-    icon: '🎲',
+    icon: 'dice' as const,
     title: tr('Was schauen?', 'What to watch?'),
     body: tr(
       'Entdecken schlägt dir Titel nach deinem Geschmack vor und würfelt aus deiner Watchlist.',
@@ -60,7 +61,7 @@ export function Onboarding() {
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm sm:items-center">
       <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 text-center">
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-accent text-2xl">
-          {s.icon}
+          <Icon name={s.icon} size={28} />
         </div>
         <h2 className="mt-4 font-display text-lg font-bold">{s.title}</h2>
         <p className="mt-2 text-sm text-muted">{s.body}</p>

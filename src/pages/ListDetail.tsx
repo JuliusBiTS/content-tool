@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ListSearchSheet } from '../components/ListSearchSheet'
 import { Poster } from '../components/Poster'
+import { Icon } from '../components/Icon'
 import { SortableList } from '../components/SortableList'
 import { useToast } from '../components/Toast'
 import { useEntryTexts, useListRefresh, useListView, type ListView } from '../hooks/useLists'
@@ -65,7 +66,8 @@ export function ListDetail() {
   return (
     <div className="px-4 pb-28 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
       <Link to="/lists" className="text-sm text-muted">
-        ‹ {tr('Listen', 'Lists')}
+        <Icon name="back" className="mr-1" />
+        {tr('Listen', 'Lists')}
       </Link>
       <ListTitle list={list} editable={owner} />
 
@@ -145,7 +147,7 @@ function ListTitle({ list, editable }: { list: SharedList; editable: boolean }) 
       <h1 className="min-w-0 truncate text-xl font-bold lg:text-2xl">{list.name}</h1>
       {editable && (
         <button onClick={() => setDraft(list.name)} aria-label={tr('Umbenennen', 'Rename')} className="text-muted">
-          ✎
+          <Icon name="pencil" size={18} />
         </button>
       )}
     </div>
@@ -196,7 +198,7 @@ function Sharing({
         {view.members.map((m) => (
           <span key={m.user_id} className="flex items-center gap-1.5 rounded-full border border-border py-1 pl-3 pr-2 text-sm">
             {m.user_id === userId ? tr('Du', 'You') : m.name}
-            {m.user_id === list.owner_id && <span className="text-[10px] text-muted">★</span>}
+            {m.user_id === list.owner_id && <Icon name="star" filled size={11} className="text-muted" />}
             {owner && m.user_id !== userId && (
               <button
                 aria-label={tr(`${m.name} entfernen`, `Remove ${m.name}`)}
@@ -207,14 +209,15 @@ function Sharing({
                 }}
                 className="text-muted"
               >
-                ✕
+                <Icon name="close" size={14} />
               </button>
             )}
           </span>
         ))}
         {owner && !localOnly && (
           <button onClick={() => void invite()} disabled={busy} className="rounded-full bg-accent-soft px-3 py-1 text-sm disabled:opacity-50">
-            🔗 {tr('Einladen', 'Invite')}
+            <Icon name="link" className="mr-1.5" />
+            {tr('Einladen', 'Invite')}
           </button>
         )}
         {!owner && (
@@ -308,10 +311,10 @@ function EntryRow({
         title={done ? tr('Wieder auf die Liste', 'Put back on the list') : tr('Als gesehen abhaken', 'Tick off as watched')}
         className={'grid h-9 w-9 shrink-0 place-items-center rounded-full border ' + (done ? 'border-accent bg-accent-soft' : 'border-border text-muted')}
       >
-        {done ? '↺' : '✓'}
+        <Icon name={done ? 'refresh' : 'check'} size={18} />
       </button>
       <button onClick={() => void removeEntry(entry)} aria-label={tr('Von der Liste entfernen', 'Remove from the list')} className="shrink-0 px-1 text-muted">
-        ✕
+        <Icon name="close" size={18} />
       </button>
     </div>
   )

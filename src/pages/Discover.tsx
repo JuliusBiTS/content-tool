@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Poster } from '../components/Poster'
+import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../lib/auth'
 import { useAllItems } from '../hooks/useData'
@@ -84,8 +85,8 @@ function Shelf({
                 kind={r.kind}
                 className="aspect-[2/3] w-full"
               />
-              <span className="absolute right-1 top-1 rounded-full bg-black/60 px-1.5 text-xs">
-                +
+              <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-black/65 backdrop-blur">
+                <Icon name="plus" size={14} />
               </span>
             </div>
             <p className="mt-1 line-clamp-2 text-xs">{r.title}</p>
@@ -177,7 +178,8 @@ function RandomPicker({
         disabled={spinning || watchlistCount === 0}
         className="mt-4 w-full rounded-lg bg-accent py-3 font-semibold text-white disabled:opacity-50"
       >
-        {spinning ? '🎲 …' : tr('🎲 Würfeln', '🎲 Roll the dice')}
+        <Icon name="dice" size={20} className={'mr-2 ' + (spinning ? 'animate-spin' : '')} />
+        {spinning ? '…' : tr('Würfeln', 'Roll the dice')}
       </button>
 
       {pick && (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sheet } from './Sheet'
 import { Poster } from './Poster'
+import { Icon } from './Icon'
 import { getLang, tr } from '../lib/i18n'
 import { KIND_LABEL } from '../lib/kinds'
 import { addEntry } from '../lib/listRepo'
@@ -97,14 +98,17 @@ export function ListSearchSheet({
               </div>
             </div>
             {isOn(r) ? (
-              <span className="px-2 text-sm text-muted">✓ {tr('drauf', 'added')}</span>
+              <span className="px-2 text-sm text-muted">
+                <Icon name="check" className="mr-1" />
+                {tr('drauf', 'added')}
+              </span>
             ) : (
               <button
                 onClick={() => add(r)}
                 aria-label={tr(`${r.title} hinzufügen`, `Add ${r.title}`)}
                 className="grid h-9 w-9 place-items-center rounded-full bg-accent text-lg text-white"
               >
-                +
+                <Icon name="plus" size={18} />
               </button>
             )}
           </li>

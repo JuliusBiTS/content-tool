@@ -1,4 +1,6 @@
 import { tr } from '../lib/i18n'
+import { Icon } from './Icon'
+
 interface Props {
   /** rating in half-star units: 1..10 (or null for unrated) */
   value: number | null
@@ -10,24 +12,21 @@ interface Props {
 
 export function StarRating({ value, onChange, stars = 5, size = 'md' }: Props) {
   const v = value ?? 0
-  const cls = size === 'sm' ? 'text-lg' : 'text-2xl'
+  const px = size === 'sm' ? 20 : 28
 
   const pick = (half: number) => onChange(value === half ? null : half)
 
   return (
     <div className="flex items-center gap-2">
-      <div className={`flex gap-1 ${cls} leading-none`}>
+      <div className="flex gap-0.5 leading-none">
         {Array.from({ length: stars }, (_, i) => {
           const n = i + 1
           const fill = Math.max(0, Math.min(1, v / 2 - (n - 1)))
           return (
-            <span key={n} className="relative inline-block h-[1em] w-[1em]">
-              <span className="absolute inset-0 text-border">★</span>
-              <span
-                className="absolute inset-0 overflow-hidden text-accent"
-                style={{ width: `${fill * 100}%` }}
-              >
-                ★
+            <span key={n} className="relative inline-block" style={{ width: px, height: px }}>
+              <Icon name="star" size={px} filled className="absolute inset-0 text-white/[0.17]" />
+              <span className="absolute inset-0 overflow-hidden text-accent transition-[width] duration-200" style={{ width: `${fill * 100}%` }}>
+                <Icon name="star" size={px} filled className="max-w-none drop-shadow-[0_0_6px_rgb(124_92_255/0.5)]" />
               </span>
               <button
                 type="button"

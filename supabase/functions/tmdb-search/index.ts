@@ -75,6 +75,18 @@ export async function handle(req: Request): Promise<Response> {
       return json({ ...(data as object), _language: language })
     }
 
+    // Trailer, cast and scene pictures in one request.
+    if (mode === 'extras') {
+      if (type !== 'tv' && type !== 'movie') return json({ error: 'bad type' }, 400)
+      const short = language.slice(0, 2)
+      const people = type === 'tv' ? 'aggregate_credits' : 'credits'
+      const data = await get(
+        `/${type}/${encodeURIComponent(String(id))}?append_to_response=videos,images,${people}` +
+          `&include_image_language=null&include_video_language=${short},en,null`,
+      )
+      return json({ ...(data as object), _language: language })
+    }
+
     // Streaming availability for a region (default DE).
     if (mode === 'providers') {
       if (type !== 'tv' && type !== 'movie') return json({ error: 'bad type' }, 400)

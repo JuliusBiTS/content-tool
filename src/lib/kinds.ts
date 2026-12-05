@@ -1,13 +1,6 @@
 import type { MediaKind } from './types'
 import { tr } from './i18n'
 
-export const KIND_EMOJI: Record<MediaKind, string> = {
-  series: '📺',
-  movie: '🎬',
-  anime: '🌸',
-  book: '📖',
-  manga: '📚',
-}
 
 export const KIND_LABEL: Record<MediaKind, string> = {
   series: tr('Serie', 'Series'),

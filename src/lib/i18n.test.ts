@@ -79,6 +79,7 @@ const NEUTRAL = [
   'Watchlist',
   'Status',
   'Streak',
+  'Trailer',
   '.csv',
   '.zip',
 ]

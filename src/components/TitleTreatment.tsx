@@ -29,7 +29,7 @@ export function TitleTreatment({
   return (
     <h1
       className={clsx(
-        'font-display text-2xl font-bold leading-[1.05] drop-shadow-md sm:text-3xl',
+        'font-display text-2xl font-bold leading-[1.05] drop-shadow-md sm:text-3xl lg:text-5xl',
         className,
       )}
     >

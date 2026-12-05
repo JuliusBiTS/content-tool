@@ -23,6 +23,8 @@ npm run icons    # regenerate PWA icons
 - UI is bilingual (English default for new accounts, German for accounts from before 2026-12-01). Write every user-facing text as `tr('Deutsch', 'English')` (`src/lib/i18n.ts`); `i18n.test.ts` fails otherwise. Dates use `locale()`. Switching stores the choice in `user_metadata.lang` and reloads (`src/lib/language.ts`); the cut-off date is mirrored in `notify-airing`, and `tmdb-search` takes `lang`.
 - TMDB texts are stored on items in one language (`metadata.lang`, missing = German); `src/lib/relocalize.ts` brings the library over after a switch. Call the proxy only via `callTmdb` in `src/lib/tmdb.ts` (it adds `lang`; a test enforces this). `shows` caches carry `lang` too.
 - Dark theme only. Design tokens + cinema layer (grain, stage, ken-burns) in `src/index.css`.
+- Icons come from `src/components/Icon.tsx` — no emoji or symbol characters in the UI (tested). Links to a title that carry a poster use `ItemLink` (poster flies via `src/lib/morph.ts`; React Router's `viewTransition` does nothing with `BrowserRouter`). Finishing something is announced by `repo` → `<Finale />`. Trailer/cast/scenes: `src/lib/extras.ts` (`mode: 'extras'`, cached in Dexie `extras`).
+- **Keep it fast:** no `backdrop-filter` over moving pictures or scrolling content, no animated blur, no original-size artwork, animate only `transform`/`opacity`. `content-visibility` made library scrolling worse — long grids use `useProgressive` instead. Measure on a production build before claiming anything.
 - Per-item accent colour is sampled from the poster (`src/lib/palette.ts`) → CSS var `--scene-accent`.
 
 ## Caches (Dexie, never synced)

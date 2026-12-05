@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Icon } from '../components/Icon'
 import { tr } from '../lib/i18n'
 import { joinList } from '../lib/listRepo'
 
@@ -24,7 +25,9 @@ export function JoinList() {
 
   return (
     <div className="mx-auto max-w-sm px-6 py-16 text-center">
-      <div className="text-4xl">🎬</div>
+      <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-accent-soft text-accent">
+        <Icon name="users" size={30} />
+      </div>
       <h1 className="mt-3 text-xl font-bold">{tr('Einladung zu einer Liste', 'You are invited to a list')}</h1>
       <p className="mt-2 text-sm text-muted">
         {tr(

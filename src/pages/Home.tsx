@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { ContinueCard } from '../components/ContinueCard'
 import { HomeHero } from '../components/HomeHero'
 import { Poster } from '../components/Poster'
+import { Icon } from '../components/Icon'
+import { ItemLink } from '../components/ItemLink'
 import { SyncPill } from '../components/SyncPill'
 import { useContinueRanked, useUpNext } from '../hooks/useData'
 import { useUpcoming } from '../hooks/useAiring'
@@ -26,13 +28,13 @@ export function Home({ onAdd }: { onAdd: () => void }) {
         <h1 className="font-display text-xl font-bold lg:text-2xl">{tr('Weiterschauen', 'Continue')}</h1>
         <div className="flex items-center gap-4 lg:hidden">
           <Link to="/history" className="text-lg text-muted" aria-label={tr('Verlauf', 'History')}>
-            ⟲
+            <Icon name="history" size={21} />
           </Link>
           <Link to="/discover" className="text-lg text-muted" aria-label={tr('Entdecken', 'Discover')}>
-            ✦
+            <Icon name="compass" size={21} />
           </Link>
           <Link to="/stats" className="text-lg text-muted" aria-label={tr('Statistik', 'Stats')}>
-            ◔
+            <Icon name="chart" size={21} />
           </Link>
           <SyncPill />
         </div>
@@ -40,14 +42,16 @@ export function Home({ onAdd }: { onAdd: () => void }) {
 
       {loading && (
         <div className="space-y-3 px-4 lg:px-8">
-          <div className="h-64 animate-pulse rounded-card bg-surface" />
-          <div className="h-32 animate-pulse rounded-card bg-surface" />
+          <div className="skeleton h-72" />
+          <div className="skeleton h-32" />
         </div>
       )}
 
       {empty && (
         <div className="mt-16 px-4 text-center lg:mt-24">
-          <div className="text-4xl">🍿</div>
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-accent-soft text-accent">
+            <Icon name="film" size={30} />
+          </div>
           <p className="mt-3 font-medium">{tr('Noch nichts hier.', 'Nothing here yet.')}</p>
           <p className="mt-1 text-sm text-muted">
             {tr('Füge eine Serie, einen Film oder ein Buch hinzu.', 'Add a series, a movie or a book.')}
@@ -78,7 +82,7 @@ export function Home({ onAdd }: { onAdd: () => void }) {
               ? tr('Neuerscheinung diese Woche', 'new release this week')
               : tr('Neuerscheinungen diese Woche', 'new releases this week')}
           </span>
-          <span className="text-muted">›</span>
+          <Icon name="forward" className="text-muted" />
         </Link>
       )}
 
@@ -95,7 +99,7 @@ export function Home({ onAdd }: { onAdd: () => void }) {
           <h2 className="mb-3 text-sm font-semibold text-muted">{tr('Als Nächstes', 'Up next')}</h2>
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
             {upNext.map((item) => (
-              <Link key={item.id} to={`/item/${item.id}`} viewTransition className="w-24 shrink-0 lg:w-28">
+              <ItemLink key={item.id} id={item.id} className="w-24 shrink-0 lg:w-28">
                 <Poster
                   url={item.poster_url}
                   title={item.title}
@@ -103,7 +107,7 @@ export function Home({ onAdd }: { onAdd: () => void }) {
                   className="h-36 w-24 lg:h-[10.5rem] lg:w-28"
                 />
                 <p className="mt-1 line-clamp-2 text-xs text-muted">{item.title}</p>
-              </Link>
+              </ItemLink>
             ))}
           </div>
         </section>

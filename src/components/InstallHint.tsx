@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Icon } from './Icon'
 import { tr } from '../lib/i18n'
 
 interface BIPEvent extends Event {
@@ -49,7 +50,7 @@ export function InstallHint() {
         {tr('Hinzufügen', 'Add')}
       </button>
       <button onClick={dismiss} className="text-muted" aria-label={tr('Schließen', 'Close')}>
-        ✕
+        <Icon name="close" />
       </button>
     </div>
   )

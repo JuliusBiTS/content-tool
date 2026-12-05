@@ -1,4 +1,5 @@
 import { db } from './db'
+import { announceFinished } from './finale'
 import { EPISODIC, isComplete, stepSize, totalEpisodes } from './progress'
 import type {
   EpisodeNote,
@@ -266,8 +267,10 @@ export async function setPosition(item: Item, to: number, from = item.current_po
     patch.finished_at = null
   }
 
+  const wasDone = ((await db.items.get(item.id)) ?? item).status === 'done'
   const updated = await patchItem(item, patch)
   await logEvent(updated, 'progress', from, to, null)
+  if (!wasDone && updated.status === 'done') announceFinished(updated.id)
   return updated
 }
 
@@ -275,8 +278,10 @@ export async function setStatus(item: Item, status: ItemStatus): Promise<Item> {
   const patch: Partial<Item> = { status }
   if (status === 'watching' && !item.started_at) patch.started_at = now()
   if (status === 'done') patch.finished_at = now()
+  const wasDone = ((await db.items.get(item.id)) ?? item).status === 'done'
   const updated = await patchItem(item, patch)
   await logEvent(updated, 'status', null, null, status)
+  if (!wasDone && status === 'done') announceFinished(updated.id)
   return updated
 }
 

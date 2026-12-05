@@ -38,7 +38,8 @@ export function positionLabel(item: Item): string {
   switch (item.kind) {
     case 'movie': {
       if (item.status === 'done') return tr('Gesehen', 'Watched')
-      if (!item.total_units) return pos > 0 ? tr('Angesehen', 'Started') : tr('Nicht gestartet', 'Not started')
+      if (pos <= 0) return tr('Nicht gestartet', 'Not started')
+      if (!item.total_units) return tr('Angesehen', 'Started')
       return `${Math.round((pos / item.total_units) * 100)}%`
     }
     case 'book': {

@@ -4,8 +4,10 @@ import { db } from '../lib/db'
 import { getShow, nextEpisode, tvId, type NextEpisode } from '../lib/shows'
 import { refreshReleasesFor } from '../lib/releases'
 import { releaseKey } from '../lib/releaseLogic'
+import { richAccent } from '../lib/color'
 import { posterAccent } from '../lib/palette'
-import type { Item, ReleaseCache, ShowCache } from '../lib/types'
+import { extrasKey, loadExtras } from '../lib/extras'
+import type { ExtrasCache, Item, ReleaseCache, ShowCache } from '../lib/types'
 
 /** Cached TMDB show data for a series; triggers a background fetch/refresh. */
 export function useShow(item: Item | undefined): ShowCache | null {
@@ -20,6 +22,18 @@ export function useShow(item: Item | undefined): ShowCache | null {
   }, [id, item])
 
   return cached ?? null
+}
+
+/** Trailer, cast and scenes of a TMDB title; fetched when first looked at. */
+export function useExtras(item: Item | undefined): ExtrasCache | null {
+  const key = item ? extrasKey(item) : null
+  const cached = useLiveQuery(() => (key ? db.extras.get(key) : undefined), [key])
+
+  useEffect(() => {
+    if (item && key) void loadExtras(item)
+  }, [key])
+
+  return cached && cached.key === key ? cached : null
 }
 
 /** Airing data for an AniList anime / manga; refreshed in the background if stale. */
@@ -60,5 +74,5 @@ export function usePosterAccent(item: Item | undefined): string | null {
     }
   }, [item?.poster_url, stored])
 
-  return hex
+  return hex ? richAccent(hex) : null
 }

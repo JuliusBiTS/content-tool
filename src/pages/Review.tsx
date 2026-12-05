@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Icon } from '../components/Icon'
 import { useAllItems, useRecentEvents } from '../hooks/useData'
 import { computeInsights, formatHours } from '../lib/stats'
 import { tr } from '../lib/i18n'
@@ -75,7 +76,7 @@ export function Review() {
         onClick={() => navigate(-1)}
         className="fixed left-4 top-5 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/40 text-lg backdrop-blur"
       >
-        ‹
+        <Icon name="back" size={20} />
       </button>
 
       <div className="mx-auto max-w-md px-6 pb-24 pt-20">
