@@ -1,3 +1,4 @@
+import { getLang } from './i18n'
 import { totalEpisodes } from './progress'
 import type { EpisodeMeta, Item, SeasonMeta, ShowCache } from './types'
 
@@ -32,6 +33,7 @@ export const isAiring = (c: Pick<ShowCache, 'inProduction' | 'nextAir'>): boolea
 
 export function isFresh(c: ShowCache, wantFull: boolean, now = Date.now()): boolean {
   if (wantFull && !hasEpisodes(c)) return false
+  if ((c.lang ?? 'de') !== getLang()) return false
   const age = now - Date.parse(c.fetchedAt)
   return age < (isAiring(c) ? AIRING_FRESH_MS : ENDED_FRESH_MS)
 }
@@ -122,7 +124,7 @@ export function recapEpisodes(
   return out
 }
 
-type ShowFields = Pick<ShowCache, 'backdrop' | 'logo' | 'tagline' | 'episodes'> & {
+type ShowFields = Pick<ShowCache, 'backdrop' | 'logo' | 'tagline' | 'episodes' | 'lang'> & {
   seasons?: SeasonMeta[]
 }
 
@@ -142,11 +144,13 @@ export function planItemUpdate(
   let metaChanged = false
 
   if (!item.backdrop_url && show.backdrop) patch.backdrop_url = show.backdrop
-  if (!meta.logo_url && show.logo) {
+  // texts are only filled in from a cache that speaks the item's language
+  const sameLang = (show.lang ?? 'de') === (meta.lang ?? 'de')
+  if (sameLang && !meta.logo_url && show.logo) {
     meta.logo_url = show.logo
     metaChanged = true
   }
-  if (!meta.tagline && show.tagline) {
+  if (sameLang && !meta.tagline && show.tagline) {
     meta.tagline = show.tagline
     metaChanged = true
   }

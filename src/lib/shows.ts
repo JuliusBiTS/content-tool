@@ -1,5 +1,5 @@
-import { supabase } from './supabase'
 import { db } from './db'
+import { callTmdb, pickLogo, responseLang } from './tmdb'
 import { patchItemFresh, recordEvent } from './repo'
 import { realSeasons } from './progress'
 import {
@@ -10,7 +10,7 @@ import {
   planSeasonFetch,
 } from './showLogic'
 import type { EpisodeMeta, Item, SeasonMeta, ShowCache } from './types'
-import { tr, getLang } from './i18n'
+import { tr } from './i18n'
 
 const IMG = 'https://image.tmdb.org/t/p'
 const img = (path: string | null | undefined, size: string) =>
@@ -23,11 +23,6 @@ export function tvId(item: Item): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-async function callFn<T>(body: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke<T>('tmdb-search', { body })
-  if (error) throw error
-  return data as T
-}
 
 interface TmdbEp {
   season_number: number
@@ -37,6 +32,7 @@ interface TmdbEp {
 }
 
 interface TmdbShow {
+  _language?: string
   status: string | null
   in_production: boolean
   tagline: string | null
@@ -59,12 +55,6 @@ interface TmdbSeason {
   }[]
 }
 
-function pickLogo(show: TmdbShow): string | null {
-  const logos = show.images?.logos ?? []
-  const byLang = (l: string | null) => logos.find((x) => x.iso_639_1 === l)
-  const chosen = byLang(getLang()) ?? byLang('en') ?? byLang(null) ?? logos[0]
-  return img(chosen?.file_path ?? null, 'w500')
-}
 
 const toAir = (e: TmdbEp | null) =>
   e
@@ -85,7 +75,10 @@ async function fetchShow(
   cached: ShowCache | undefined,
   probe: boolean,
 ): Promise<ShowCache> {
-  const show = await callFn<TmdbShow>({ mode: 'show', id })
+  const show = await callTmdb<TmdbShow>({ mode: 'show', id })
+  const lang = responseLang(show)
+  // episodes cached in another language are of no use any more
+  const reusable = cached && (cached.lang ?? 'de') === lang ? cached : undefined
 
   const seasons: SeasonMeta[] = (show.seasons ?? [])
     .filter((s) => s.season_number > 0)
@@ -102,7 +95,8 @@ async function fetchShow(
     status: show.status ?? null,
     inProduction: !!show.in_production,
     backdrop: img(show.backdrop_path, 'w1280'),
-    logo: pickLogo(show),
+    logo: pickLogo(show.images?.logos),
+    lang,
     tagline: show.tagline || null,
     nextAir,
     lastAir,
@@ -111,10 +105,10 @@ async function fetchShow(
   }
 
   if (probe && !isAiring(base)) {
-    return { ...base, episodes: cached?.episodes ?? [], full: cached?.full ?? false }
+    return { ...base, episodes: reusable?.episodes ?? [], full: reusable?.full ?? false }
   }
 
-  const refetch = planSeasonFetch(cached, seasons, {
+  const refetch = planSeasonFetch(reusable, seasons, {
     nextSeason: nextAir?.season,
     lastSeason: lastAir?.season,
     inProduction: base.inProduction,
@@ -122,7 +116,7 @@ async function fetchShow(
 
   const results = await Promise.all(
     refetch.map((n) =>
-      callFn<TmdbSeason>({ mode: 'season', id, season: n })
+      callTmdb<TmdbSeason>({ mode: 'season', id, season: n })
         .then((r) => ({ n, r }))
         .catch(() => null),
     ),
@@ -149,7 +143,7 @@ async function fetchShow(
   return {
     ...base,
     episodes: mergeEpisodes(
-      cached?.episodes,
+      reusable?.episodes,
       fetched,
       ok,
       seasons.map((s) => s.number),
@@ -163,7 +157,7 @@ async function saveShow(fresh: ShowCache): Promise<ShowCache> {
   return db.transaction('rw', db.shows, async () => {
     const cur = await db.shows.get(fresh.tmdbId)
     const merged =
-      cur && (cur.full ?? cur.episodes.length > 0) && !fresh.full
+      cur && (cur.lang ?? 'de') === (fresh.lang ?? 'de') && (cur.full ?? cur.episodes.length > 0) && !fresh.full
         ? { ...fresh, episodes: cur.episodes, full: true }
         : fresh
     await db.shows.put(merged)

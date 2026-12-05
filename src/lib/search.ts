@@ -47,6 +47,7 @@ export function tmdbToResolved(d: MediaDetail): ResolvedMeta {
       genres: d.genres,
       creators: d.creators,
       externalRating: d.externalRating ?? undefined,
+      lang: d.language,
     },
   }
 }

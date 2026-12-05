@@ -71,7 +71,8 @@ export async function handle(req: Request): Promise<Response> {
       if (type !== 'tv' && type !== 'movie') return json({ error: 'bad type' }, 400)
       const append = type === 'movie' ? '?append_to_response=credits' : ''
       const data = await get(`/${type}/${encodeURIComponent(String(id))}${append}`)
-      return json(data)
+      // tells the app which language it really got
+      return json({ ...(data as object), _language: language })
     }
 
     // Streaming availability for a region (default DE).
@@ -103,7 +104,7 @@ export async function handle(req: Request): Promise<Response> {
       const data = await get(
         `/tv/${encodeURIComponent(String(id))}?append_to_response=images&include_image_language=${images}`,
       )
-      return json(data)
+      return json({ ...(data as object), _language: language })
     }
 
     // One season's episode list (titles, air dates, runtimes, stills).

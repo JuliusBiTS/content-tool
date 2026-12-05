@@ -1,6 +1,7 @@
 import { supabase } from './supabase'
+import { tr, getLang, type Lang } from './i18n'
 import type { SearchResult, SeasonMeta } from './types'
-import { tr, getLang } from './i18n'
+
 
 const IMG = 'https://image.tmdb.org/t/p'
 export const tmdbPoster = (path: string | null, size = 'w342') =>
@@ -19,13 +20,41 @@ interface TmdbSearchItem {
   overview: string
 }
 
-async function callFn<T>(params: Record<string, string>): Promise<T> {
+/** The only way to call the TMDB proxy: it always carries the app's language. */
+export async function callTmdb<T>(params: Record<string, string | number>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>('tmdb-search', {
     // titles, descriptions and genres come back in the app's language
     body: { ...params, lang: getLang() },
   })
   if (error) throw error
   return data as T
+}
+
+const callFn = callTmdb
+
+/** The language a detail/show answer really came in (older functions: German). */
+export const responseLang = (data: { _language?: string } | null | undefined): Lang =>
+  data?._language?.startsWith('en') ? 'en' : 'de'
+
+/** Title-treatment logo: the app's language first, then English, then textless. */
+export function pickLogo(logos: { file_path: string; iso_639_1: string | null }[] | undefined): string | null {
+  const list = logos ?? []
+  const byLang = (l: string | null) => list.find((x) => x.iso_639_1 === l)
+  const chosen = byLang(getLang()) ?? byLang('en') ?? byLang(null) ?? list[0]
+  return chosen ? tmdbPoster(chosen.file_path, 'w500') : null
+}
+
+/** The translatable part of a raw TMDB tv or movie answer. */
+export interface TmdbLocalized {
+  _language?: string
+  name?: string
+  title?: string
+  overview?: string
+  tagline?: string | null
+  poster_path?: string | null
+  genres?: { name: string }[]
+  seasons?: { season_number: number; name: string }[]
+  images?: { logos?: { file_path: string; iso_639_1: string | null }[] }
 }
 
 /** Episode numbers + names of one season (for matching imported watch histories). */
@@ -62,6 +91,7 @@ export async function searchTmdb(query: string): Promise<SearchResult[]> {
 }
 
 interface TmdbCommon {
+  _language?: string
   overview: string
   vote_average?: number
   genres?: { name: string }[]
@@ -82,6 +112,8 @@ interface TmdbMovieDetail extends TmdbCommon {
 }
 
 export interface MediaDetail {
+  /** language the texts came in */
+  language?: Lang
   overview: string | null
   year: number | null
   totalUnits: number | null
@@ -102,6 +134,7 @@ export async function getTmdbDetail(sourceId: string): Promise<MediaDetail> {
   if (type === 'tv') {
     const d = data as TmdbTvDetail
     return {
+      language: responseLang(d),
       overview: d.overview || null,
       year: d.first_air_date ? Number(d.first_air_date.slice(0, 4)) : null,
       totalUnits: d.number_of_episodes || null,
@@ -121,6 +154,7 @@ export async function getTmdbDetail(sourceId: string): Promise<MediaDetail> {
 
   const d = data as TmdbMovieDetail
   return {
+    language: responseLang(d),
     overview: d.overview || null,
     year: d.release_date ? Number(d.release_date.slice(0, 4)) : null,
     totalUnits: d.runtime || null,

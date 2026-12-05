@@ -42,6 +42,8 @@ export interface ItemMetadata {
   mangadexId?: string
   /** manga: highest chapter released so far (MangaDex) */
   latestChapter?: number
+  /** language of the stored TMDB texts; missing = German */
+  lang?: 'de' | 'en'
   /** done, but nobody knows when (e.g. imported without a watch date) */
   dateUnknown?: boolean
 }
@@ -100,6 +102,8 @@ export interface ShowCache {
   episodes: EpisodeMeta[]
   /** false = lightweight probe without an episode list */
   full?: boolean
+  /** language of names and texts; missing = German */
+  lang?: 'de' | 'en'
   fetchedAt: string
 }
 

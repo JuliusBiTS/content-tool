@@ -2,6 +2,8 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getRefreshState, refreshAll, subscribeRefresh } from '../lib/refresh'
 import { refreshAiringCache, trackedSignature } from '../lib/airing'
+import { db } from '../lib/db'
+import { needsRelocalize, relocalizeLibrary } from '../lib/relocalize'
 
 export function useRefreshState() {
   return useSyncExternalStore(subscribeRefresh, getRefreshState, getRefreshState)
@@ -36,6 +38,14 @@ export function useAutoRefresh(enabled: boolean) {
       clearInterval(t)
     }
   }, [enabled])
+
+  // titles stored in the other language (after a switch, or arriving by sync)
+  const foreign = useLiveQuery(async () => (await db.items.toArray()).filter(needsRelocalize).length)
+  useEffect(() => {
+    if (!enabled || !foreign) return
+    const t = setTimeout(() => void relocalizeLibrary(), 1500)
+    return () => clearTimeout(t)
+  }, [enabled, foreign])
 
   // follow-set changed → fetch the newcomers (fresh shows are skipped)
   const signature = useLiveQuery(() => trackedSignature())
