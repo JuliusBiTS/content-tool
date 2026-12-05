@@ -6,23 +6,24 @@ import { useLibrary, type LibraryFilter } from '../hooks/useData'
 import { positionLabel, progressFraction } from '../lib/progress'
 import { SORT_OPTIONS, finishedKey, type LibrarySort } from '../lib/sorting'
 import type { ItemStatus, MediaKind } from '../lib/types'
+import { tr, locale } from '../lib/i18n'
 
 const KINDS: { key: MediaKind | 'all'; label: string }[] = [
-  { key: 'all', label: 'Alle' },
-  { key: 'series', label: 'Serien' },
-  { key: 'movie', label: 'Filme' },
+  { key: 'all', label: tr('Alle', 'All') },
+  { key: 'series', label: tr('Serien', 'Series') },
+  { key: 'movie', label: tr('Filme', 'Movies') },
   { key: 'anime', label: 'Anime' },
   { key: 'manga', label: 'Manga' },
-  { key: 'book', label: 'Bücher' },
+  { key: 'book', label: tr('Bücher', 'Books') },
 ]
 
 const STATUSES: { key: ItemStatus | 'all'; label: string }[] = [
-  { key: 'all', label: 'Alle' },
-  { key: 'watching', label: 'Aktiv' },
-  { key: 'planned', label: 'Geplant' },
-  { key: 'paused', label: 'Pausiert' },
-  { key: 'done', label: 'Fertig' },
-  { key: 'dropped', label: 'Abgebrochen' },
+  { key: 'all', label: tr('Alle', 'All') },
+  { key: 'watching', label: tr('Aktiv', 'Active') },
+  { key: 'planned', label: tr('Geplant', 'Planned') },
+  { key: 'paused', label: tr('Pausiert', 'Paused') },
+  { key: 'done', label: tr('Fertig', 'Done') },
+  { key: 'dropped', label: tr('Abgebrochen', 'Dropped') },
 ]
 
 const SORT_KEY = 'lib:sort'
@@ -38,7 +39,7 @@ function savedSort(): LibrarySort {
 }
 
 const fmtDay = (iso: string) =>
-  new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })
+  new Date(iso).toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: '2-digit' })
 
 export function Library() {
   const [filter, setFilter] = useState<LibraryFilter>({
@@ -52,17 +53,17 @@ export function Library() {
   return (
     <div className="px-4 pb-28 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
       <LibraryTabs />
-      <h1 className="mb-4 text-xl font-bold lg:text-2xl">Bibliothek</h1>
+      <h1 className="mb-4 text-xl font-bold lg:text-2xl">{tr('Bibliothek', 'Library')}</h1>
 
       <div className="mb-3 flex gap-2">
         <input
           value={filter.query}
           onChange={(e) => setFilter((f) => ({ ...f, query: e.target.value }))}
-          placeholder="Filtern…"
+          placeholder={tr('Filtern…', 'Filter…')}
           className="min-w-0 flex-1 rounded-lg border border-border bg-surface-2 px-4 py-2.5 outline-none focus:border-accent"
         />
         <select
-          aria-label="Sortierung"
+          aria-label={tr('Sortierung', 'Sort order')}
           value={filter.sort}
           onChange={(e) => {
             const sort = e.target.value as LibrarySort
@@ -113,7 +114,7 @@ export function Library() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <p className="mt-10 text-center text-sm text-muted">Keine Einträge.</p>
+        <p className="mt-10 text-center text-sm text-muted">{tr('Keine Einträge.', 'No entries.')}</p>
       ) : (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
           {items.map((item) => {

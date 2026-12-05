@@ -1,12 +1,13 @@
 import type { Item } from './types'
+import { tr } from './i18n'
 
 export type LibrarySort = 'title' | 'finished' | 'added' | 'rating'
 
 export const SORT_OPTIONS: { key: LibrarySort; label: string }[] = [
   { key: 'title', label: 'A–Z' },
-  { key: 'finished', label: 'Zuletzt abgeschlossen' },
-  { key: 'added', label: 'Zuletzt hinzugefügt' },
-  { key: 'rating', label: 'Beste Bewertung' },
+  { key: 'finished', label: tr('Zuletzt abgeschlossen', 'Recently finished') },
+  { key: 'added', label: tr('Zuletzt hinzugefügt', 'Recently added') },
+  { key: 'rating', label: tr('Beste Bewertung', 'Best rated') },
 ]
 
 const byTitle = (a: Item, b: Item) => a.sort_title.localeCompare(b.sort_title)

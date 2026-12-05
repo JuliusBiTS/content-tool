@@ -10,8 +10,10 @@ import type { Session } from '@supabase/supabase-js'
 import { hasSupabaseConfig, supabase } from './supabase'
 import { getMeta, setMeta } from './db'
 import { authMessage } from './authErrors'
+import { adoptAccountLanguage } from './language'
 import { disablePush } from './push'
 import { queueSync, resetSyncCache, switchAccount } from './sync'
+import { tr } from './i18n'
 
 const LOCAL_USER_KEY = 'auth:localUserId'
 
@@ -60,13 +62,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.session) await switchAccount(data.session.user.id)
       setSession(data.session)
       setReady(true)
-      if (data.session) queueSync(200)
+      if (data.session) {
+        queueSync(200)
+        void adoptAccountLanguage(data.session.user)
+      }
     })
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, s) => {
       if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (s) await switchAccount(s.user.id)
       setSession(s)
       if (s) queueSync(200)
+      // deferred: auth calls must not run inside the auth callback itself
+      if (s && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+        setTimeout(() => void adoptAccountLanguage(s.user), 0)
+      }
     })
     return () => sub.subscription.unsubscribe()
   }, [])
@@ -84,12 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async changePassword(current, next) {
         const email = session?.user.email
-        if (!email) throw new Error('Nicht angemeldet.')
+        if (!email) throw new Error(tr('Nicht angemeldet.', 'Not signed in.'))
         const check = await supabase.auth.signInWithPassword({ email, password: current })
         if (check.error) {
           throw new Error(
             check.error.code === 'invalid_credentials'
-              ? 'Das aktuelle Passwort stimmt nicht.'
+              ? tr('Das aktuelle Passwort stimmt nicht.', 'The current password is wrong.')
               : authMessage(check.error),
           )
         }
@@ -109,7 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // offline with an expired token the session survives — then keep the cache
         const { data } = await supabase.auth.getSession()
         if (data.session) {
-          throw new Error('Abmelden hat nicht geklappt. Bitte mit Internetverbindung erneut versuchen.')
+          throw new Error(
+            tr('Abmelden hat nicht geklappt. Bitte mit Internetverbindung erneut versuchen.', 'Signing out failed. Please try again with an internet connection.'),
+          )
         }
         await resetSyncCache()
         await setMeta('account:owner', '')

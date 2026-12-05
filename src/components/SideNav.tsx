@@ -2,15 +2,16 @@ import { NavLink } from 'react-router-dom'
 import clsx from 'clsx'
 import { SyncPill } from './SyncPill'
 import { useUnseenAired } from '../hooks/useAiring'
+import { tr } from '../lib/i18n'
 
 const links = [
-  { to: '/', label: 'Weiterschauen', icon: '▶' },
-  { to: '/upcoming', label: 'Diese Woche', icon: '📅' },
-  { to: '/discover', label: 'Entdecken', icon: '✦' },
-  { to: '/library', label: 'Bibliothek', icon: '▦' },
-  { to: '/history', label: 'Verlauf', icon: '⟲' },
-  { to: '/stats', label: 'Statistik', icon: '◔' },
-  { to: '/profile', label: 'Profil', icon: '☰' },
+  { to: '/', label: tr('Weiterschauen', 'Continue'), icon: '▶' },
+  { to: '/upcoming', label: tr('Diese Woche', 'This week'), icon: '📅' },
+  { to: '/discover', label: tr('Entdecken', 'Discover'), icon: '✦' },
+  { to: '/library', label: tr('Bibliothek', 'Library'), icon: '▦' },
+  { to: '/history', label: tr('Verlauf', 'History'), icon: '⟲' },
+  { to: '/stats', label: tr('Statistik', 'Stats'), icon: '◔' },
+  { to: '/profile', label: tr('Profil', 'Profile'), icon: '☰' },
 ]
 
 export function SideNav({ onAdd }: { onAdd: () => void }) {
@@ -28,7 +29,7 @@ export function SideNav({ onAdd }: { onAdd: () => void }) {
         onClick={onAdd}
         className="mb-4 flex items-center justify-center gap-2 rounded-lg bg-accent py-2.5 font-semibold text-white active:scale-[0.98]"
       >
-        <span className="text-lg leading-none">+</span> Hinzufügen
+        <span className="text-lg leading-none">+</span> {tr('Hinzufügen', 'Add')}
       </button>
 
       <nav className="flex flex-col gap-1">

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAllItems, useRecentEvents } from '../hooks/useData'
 import { computeInsights, formatHours } from '../lib/stats'
+import { tr } from '../lib/i18n'
 
 export function Review() {
   const navigate = useNavigate()
@@ -42,20 +43,22 @@ export function Review() {
   }, [items, events, year])
 
   const slides: { big: string; label: string }[] = [
-    { big: formatHours(data.minutes), label: `hast du ${year} mit Schauen & Lesen verbracht` },
-    { big: `${data.finished}`, label: `Titel abgeschlossen` },
-    ...(data.topGenre ? [{ big: data.topGenre, label: 'dein meistgesehenes Genre' }] : []),
+    { big: formatHours(data.minutes), label: tr(`hast du ${year} mit Schauen & Lesen verbracht`, `spent watching and reading in ${year}`) },
+    { big: `${data.finished}`, label: tr('Titel abgeschlossen', 'titles finished') },
+    ...(data.topGenre ? [{ big: data.topGenre, label: tr('dein meistgesehenes Genre', 'your most watched genre') }] : []),
     ...(data.topRated
-      ? [{ big: data.topRated.title, label: `dein Favorit – ${(data.topRated.rating! / 2).toFixed(1)}★` }]
+      ? [{ big: data.topRated.title, label: `${tr('dein Favorit', 'your favourite')} – ${(data.topRated.rating! / 2).toFixed(1)}★` }]
       : []),
-    ...(data.peak > 0 ? [{ big: `${data.peak}`, label: 'an einem einzigen Tag – dein Rekord' }] : []),
-    ...(data.topCreator ? [{ big: data.topCreator, label: 'am häufigsten in deiner Liste' }] : []),
+    ...(data.peak > 0 ? [{ big: `${data.peak}`, label: tr('an einem einzigen Tag – dein Rekord', 'in a single day – your record') }] : []),
+    ...(data.topCreator ? [{ big: data.topCreator, label: tr('am häufigsten in deiner Liste', 'shows up most in your list') }] : []),
   ]
 
   async function share() {
-    const text = `Mein ${year} auf MediaLog: ${formatHours(data.minutes)}, ${data.finished} Titel abgeschlossen${
-      data.topGenre ? `, meistes Genre: ${data.topGenre}` : ''
-    }.`
+    const genre = data.topGenre ? tr(`, meistes Genre: ${data.topGenre}`, `, top genre: ${data.topGenre}`) : ''
+    const text = tr(
+      `Mein ${year} auf MediaLog: ${formatHours(data.minutes)}, ${data.finished} Titel abgeschlossen${genre}.`,
+      `My ${year} on MediaLog: ${formatHours(data.minutes)}, ${data.finished} titles finished${genre}.`,
+    )
     try {
       if (navigator.share) await navigator.share({ text, title: `MediaLog ${year}` })
       else {
@@ -77,7 +80,7 @@ export function Review() {
 
       <div className="mx-auto max-w-md px-6 pb-24 pt-20">
         <p className="font-display text-sm uppercase tracking-widest text-accent">
-          Rückblick {year}
+          {tr('Rückblick', 'Year in review')} {year}
         </p>
 
         <div className="mt-6 space-y-10">
@@ -95,7 +98,7 @@ export function Review() {
           onClick={() => void share()}
           className="mt-12 w-full rounded-lg bg-accent py-3 font-semibold text-white"
         >
-          Teilen
+          {tr('Teilen', 'Share')}
         </button>
       </div>
     </div>

@@ -9,11 +9,12 @@ import {
   type NetflixPlan,
   type NetflixResult,
 } from '../lib/import/netflixImport'
+import { tr, locale } from '../lib/i18n'
 
 type Phase = 'pick' | 'profile' | 'analyzing' | 'review' | 'importing' | 'done'
 
 const fmtDate = (d: string | null) =>
-  d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'
+  d ? new Date(d + 'T12:00:00').toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'
 
 /** "S2 E4" for a running position, given the show's season sizes. */
 function where(position: number, seasons: { number: number; episodeCount: number }[]): string {
@@ -22,7 +23,7 @@ function where(position: number, seasons: { number: number; episodeCount: number
     if (rest <= s.episodeCount) return `S${s.number} E${rest}`
     rest -= s.episodeCount
   }
-  return `Folge ${position}`
+  return tr(`Folge ${position}`, `Episode ${position}`)
 }
 
 export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -54,7 +55,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
     setPhase('analyzing')
     const rows = prof ? p.rows.filter((r) => r.profile === prof) : p.rows
     if (!rows.length) {
-      setError('Für dieses Profil wurden keine Einträge gefunden.')
+      setError(tr('Für dieses Profil wurden keine Einträge gefunden.', 'No entries found for this profile.'))
       setPhase(p.profiles.length > 1 ? 'profile' : 'pick')
       return
     }
@@ -62,7 +63,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
       setPlan(await analyzeNetflix(rows, (done, total) => setProgress({ done, total })))
       setPhase('review')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Abgleich fehlgeschlagen')
+      setError(e instanceof Error ? e.message : tr('Abgleich fehlgeschlagen', 'Matching failed'))
       setPhase('pick')
     }
   }
@@ -75,7 +76,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
     try {
       const p = await readNetflixFile(file, navigator.language.startsWith('en-US') ? 'MDY' : 'DMY')
       if (!p.rows.length) {
-        setError('Keine Einträge gefunden. Ist das die Netflix-Wiedergabeaktivität (CSV oder ZIP)?')
+        setError(tr('Keine Einträge gefunden. Ist das die Netflix-Wiedergabeaktivität (CSV oder ZIP)?', 'No entries found. Is this your Netflix viewing activity (CSV or ZIP)?'))
         return
       }
       setParsed(p)
@@ -89,7 +90,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
         void analyze(p, '')
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Datei konnte nicht gelesen werden.')
+      setError(err instanceof Error ? err.message : tr('Datei konnte nicht gelesen werden.', 'Could not read the file.'))
     }
   }
 
@@ -105,9 +106,14 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
       })
       setResult(r)
       setPhase('done')
-      toast.show(`${r.showsAdded + r.showsUpdated} Serien, ${r.moviesAdded} Filme übernommen`)
+      toast.show(
+        tr(
+          `${r.showsAdded + r.showsUpdated} Serien, ${r.moviesAdded} Filme übernommen`,
+          `${r.showsAdded + r.showsUpdated} series, ${r.moviesAdded} movies imported`,
+        ),
+      )
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import fehlgeschlagen')
+      setError(err instanceof Error ? err.message : tr('Import fehlgeschlagen', 'Import failed'))
       setPhase('review')
     }
   }
@@ -153,7 +159,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
     <Sheet
       open={open}
       tall={phase === 'review'}
-      title="Aus Netflix importieren"
+      title={tr('Aus Netflix importieren', 'Import from Netflix')}
       onClose={() => {
         if (busy) return
         onClose()
@@ -163,22 +169,30 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
       {phase === 'pick' && (
         <div className="space-y-4">
           <div className="rounded-card border border-border bg-surface-2 p-4 text-sm">
-            <p className="mb-2 font-medium">So kommst du an die Datei</p>
+            <p className="mb-2 font-medium">{tr('So kommst du an die Datei', 'How to get the file')}</p>
             <ol className="list-decimal space-y-1 pl-5 text-muted">
               <li>
-                Auf <b>netflix.com</b> im Browser (nicht in der App) einloggen → Profilbild → <b>Konto</b>
+                {tr(
+                  'Auf netflix.com im Browser (nicht in der App) einloggen → Profilbild → Konto',
+                  'Sign in on netflix.com in a browser (not the app) → profile picture → Account',
+                )}
               </li>
               <li>
-                Unter „Profile &amp; Jugendschutz" dein Profil aufklappen → bei <b>Wiedergabeaktivität</b> auf „Anzeigen"
+                {tr(
+                  'Unter „Profile & Jugendschutz“ dein Profil aufklappen → bei „Wiedergabeaktivität“ auf „Anzeigen“',
+                  'Under “Profiles” open your profile → “Viewing activity” → “View”',
+                )}
               </li>
               <li>
-                Ganz nach unten scrollen → <b>Alle herunterladen</b> (Download all). Du bekommst{' '}
+                {tr('Ganz nach unten scrollen → „Alle herunterladen“. Du bekommst', 'Scroll to the bottom → “Download all”. You get')}{' '}
                 <code>NetflixViewingHistory.csv</code>
               </li>
             </ol>
             <p className="mt-3 text-xs text-muted">
-              Gründlichere Variante: Konto → „Persönliche Daten herunterladen" (kommt per Mail, dauert
-              Stunden bis Tage). Die ZIP kannst du direkt hier hochladen — sie enthält
+              {tr(
+                'Gründlichere Variante: Konto → „Persönliche Daten herunterladen“ (kommt per Mail, dauert Stunden bis Tage). Die ZIP kannst du direkt hier hochladen — sie enthält',
+                'More thorough: Account → “Download your personal information” (arrives by e-mail after hours or days). You can upload that ZIP here directly — it contains',
+              )}
               <code> CONTENT_INTERACTION/ViewingActivity.csv</code>.
             </p>
           </div>
@@ -187,7 +201,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
             onClick={() => fileRef.current?.click()}
             className="w-full rounded-lg border border-dashed border-border py-6 text-sm text-muted"
           >
-            Datei auswählen (.csv / .zip)
+            {tr('Datei auswählen', 'Choose file')} (.csv / .zip)
           </button>
           <input ref={fileRef} type="file" accept=".csv,.zip,text/csv,application/zip" onChange={onFile} className="hidden" />
           {error && <p className="text-sm text-danger">{error}</p>}
@@ -197,7 +211,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
       {phase === 'profile' && parsed && (
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            Die Datei enthält mehrere Profile. Welches soll importiert werden?
+            {tr('Die Datei enthält mehrere Profile. Welches soll importiert werden?', 'The file contains several profiles. Which one should be imported?')}
           </p>
           <div className="space-y-2">
             {parsed.profiles.map((p) => (
@@ -205,7 +219,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
                 <input type="radio" name="profile" checked={profile === p} onChange={() => setProfile(p)} />
                 {p}
                 <span className="ml-auto text-xs text-muted">
-                  {parsed.rows.filter((r) => r.profile === p).length} Einträge
+                  {parsed.rows.filter((r) => r.profile === p).length} {tr('Einträge', 'entries')}
                 </span>
               </label>
             ))}
@@ -215,7 +229,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
             onClick={() => void analyze(parsed, profile)}
             className="w-full rounded-lg bg-accent py-3 font-semibold text-white"
           >
-            Weiter
+            {tr('Weiter', 'Next')}
           </button>
         </div>
       )}
@@ -226,9 +240,9 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
             <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${pct}%` }} />
           </div>
           <p className="text-sm text-muted">
-            {phase === 'analyzing' ? 'Abgleich mit TMDB' : 'Importiere'} · {progress.done} / {progress.total}
+            {phase === 'analyzing' ? tr('Abgleich mit TMDB', 'Matching with TMDB') : tr('Importiere', 'Importing')} · {progress.done} / {progress.total}
           </p>
-          <p className="text-xs text-muted">Fenster offen lassen.</p>
+          <p className="text-xs text-muted">{tr('Fenster offen lassen.', 'Keep this window open.')}</p>
         </div>
       )}
 
@@ -236,11 +250,11 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
         <div className="space-y-5 pb-4">
           <div className="flex items-center justify-between text-sm">
             <span className="text-muted">
-              {plan.shows.length} Serien · {plan.movies.length} Filme
+              {plan.shows.length} {tr('Serien', 'series')} · {plan.movies.length} {tr('Filme', 'movies')}
             </span>
             <span className="flex gap-3 text-accent">
-              <button onClick={() => setAll(true)}>Alle</button>
-              <button onClick={() => setAll(false)}>Keine</button>
+              <button onClick={() => setAll(true)}>{tr('Alle', 'All')}</button>
+              <button onClick={() => setAll(false)}>{tr('Keine', 'None')}</button>
             </span>
           </div>
 
@@ -253,11 +267,12 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
                 className="mt-1"
               />
               <span>
-                <span className="font-medium">Verlauf bereits vorhandener Titel neu datieren</span>
+                <span className="font-medium">{tr('Verlauf bereits vorhandener Titel neu datieren', 'Re-date the history of titles you already have')}</span>
                 <span className="block text-xs text-muted">
-                  Ersetzt die bisherigen Fortschritts-Einträge dieser Serien durch die echten Tage aus
-                  Netflix (z. B. wenn 40 Folgen an einem Tag stehen) und korrigiert das Datum schon
-                  vorhandener Filme. Eigener Fortschritt über die Netflix-Position hinaus bleibt.
+                  {tr(
+                    'Ersetzt die bisherigen Fortschritts-Einträge dieser Serien durch die echten Tage aus Netflix (z. B. wenn 40 Folgen an einem Tag stehen) und korrigiert das Datum schon vorhandener Filme. Eigener Fortschritt über die Netflix-Position hinaus bleibt.',
+                    'Replaces the progress entries of these series with the real days from Netflix (for example when 40 episodes sit on one day) and fixes the date of movies you already have. Your own progress beyond the Netflix position is kept.',
+                  )}
                 </span>
               </span>
             </label>
@@ -265,7 +280,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
 
           {plan.shows.length > 0 && (
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Serien</h3>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">{tr('Serien', 'Series')}</h3>
               <ul className="space-y-1.5">
                 {plan.shows.map((s, i) => (
                   <li key={s.match.source_id}>
@@ -275,23 +290,27 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
                         <div className="truncate font-medium">
                           {s.match.title}
                           {s.match.year ? ` (${s.match.year})` : ''}
-                          {!s.confident && <span className="ml-2 text-xs text-danger">prüfen</span>}
+                          {!s.confident && <span className="ml-2 text-xs text-danger">{tr('prüfen', 'check')}</span>}
                         </div>
                         <div className="text-xs text-muted">
-                          bis {where(s.progress.position, s.detail.seasons)}
-                          {s.progress.estimated ? ' (geschätzt)' : ''} · {s.watch.entries.length} Folgen · zuletzt{' '}
+                          {tr('bis', 'up to')} {where(s.progress.position, s.detail.seasons)}
+                          {s.progress.estimated ? ` (${tr('geschätzt', 'estimated')})` : ''} · {s.watch.entries.length}{' '}
+                          {tr('Folgen · zuletzt', 'episodes · last')}{' '}
                           {fmtDate(s.watch.lastDate)}
                         </div>
                         <div className="text-xs text-muted">
                           {s.existing
                             ? s.progress.position > s.existing.current_position
-                              ? `bereits in der Bibliothek – weiter bei ${where(s.existing.current_position, s.detail.seasons)}`
-                              : 'bereits in der Bibliothek, kein neuer Fortschritt'
+                              ? tr(
+                                  `bereits in der Bibliothek – weiter bei ${where(s.existing.current_position, s.detail.seasons)}`,
+                                  `already in your library – currently at ${where(s.existing.current_position, s.detail.seasons)}`,
+                                )
+                              : tr('bereits in der Bibliothek, kein neuer Fortschritt', 'already in your library, no new progress')
                             : s.status === 'done'
-                              ? 'wird als „Fertig" angelegt'
+                              ? tr('wird als „Fertig“ angelegt', 'will be added as “Done”')
                               : s.status === 'paused'
-                                ? 'wird als „Pausiert" angelegt'
-                                : 'wird als „Schaue" angelegt'}
+                                ? tr('wird als „Pausiert“ angelegt', 'will be added as “Paused”')
+                                : tr('wird als „Schaue“ angelegt', 'will be added as “Watching”')}
                         </div>
                         {s.watch.title !== s.match.title && (
                           <div className="truncate text-[11px] text-muted">Netflix: {s.watch.title}</div>
@@ -307,7 +326,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
           {plan.movies.length > 0 && (
             <details>
               <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted">
-                Filme ({plan.movies.filter((m) => m.selected).length} / {plan.movies.length})
+                {tr('Filme', 'Movies')} ({plan.movies.filter((m) => m.selected).length} / {plan.movies.length})
               </summary>
               <ul className="mt-2 space-y-1.5">
                 {plan.movies.map((m, i) => (
@@ -319,7 +338,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
                         {m.match.year ? ` (${m.match.year})` : ''}
                       </span>
                       <span className="shrink-0 text-xs text-muted">
-                        {m.exists ? 'schon da' : !m.confident ? 'prüfen' : fmtDate(m.watch.date)}
+                        {m.exists ? tr('schon da', 'already there') : !m.confident ? tr('prüfen', 'check') : fmtDate(m.watch.date)}
                       </span>
                     </label>
                   </li>
@@ -330,7 +349,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
 
           {plan.unmatched.length > 0 && (
             <details className="text-xs text-muted">
-              <summary className="cursor-pointer">Nicht gefunden ({plan.unmatched.length})</summary>
+              <summary className="cursor-pointer">{tr('Nicht gefunden', 'Not found')} ({plan.unmatched.length})</summary>
               <p className="mt-1">{plan.unmatched.join(', ')}</p>
             </details>
           )}
@@ -341,7 +360,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
             disabled={selected === 0}
             className="sticky bottom-0 w-full rounded-lg bg-accent py-3 font-semibold text-white disabled:opacity-50"
           >
-            {selected} {selected === 1 ? 'Eintrag' : 'Einträge'} importieren
+            {tr('Importieren', 'Import')}: {selected} {selected === 1 ? tr('Eintrag', 'entry') : tr('Einträge', 'entries')}
           </button>
         </div>
       )}
@@ -349,14 +368,14 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
       {phase === 'done' && result && (
         <div className="space-y-4">
           <div className="rounded-card border border-border bg-surface-2 p-4 text-sm">
-            <Row label="Neue Serien" value={result.showsAdded} />
-            <Row label="Fortschritt aktualisiert" value={result.showsUpdated} />
-            <Row label="Neue Filme" value={result.moviesAdded} />
-            {result.moviesRedated > 0 && <Row label="Film-Daten korrigiert" value={result.moviesRedated} />}
-            {result.failed.length > 0 && <Row label="Fehlgeschlagen" value={result.failed.length} />}
+            <Row label={tr('Neue Serien', 'New series')} value={result.showsAdded} />
+            <Row label={tr('Fortschritt aktualisiert', 'Progress updated')} value={result.showsUpdated} />
+            <Row label={tr('Neue Filme', 'New movies')} value={result.moviesAdded} />
+            {result.moviesRedated > 0 && <Row label={tr('Film-Daten korrigiert', 'Movie dates fixed')} value={result.moviesRedated} />}
+            {result.failed.length > 0 && <Row label={tr('Fehlgeschlagen', 'Failed')} value={result.failed.length} />}
           </div>
           <p className="text-xs text-muted">
-            Die Sehzeit und die Aktivität-Heatmap enthalten jetzt deine Netflix-Historie mit den echten Tagen.
+            {tr('Die Sehzeit und die Aktivität-Heatmap enthalten jetzt deine Netflix-Historie mit den echten Tagen.', 'Watch time and the activity map now include your Netflix history with the real days.')}
           </p>
           <button
             onClick={() => {
@@ -365,7 +384,7 @@ export function NetflixImportSheet({ open, onClose }: { open: boolean; onClose: 
             }}
             className="w-full rounded-lg bg-accent py-3 font-semibold text-white"
           >
-            Fertig
+            {tr('Fertig', 'Done')}
           </button>
         </div>
       )}

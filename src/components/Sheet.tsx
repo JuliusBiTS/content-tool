@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { tr } from '../lib/i18n'
 
 interface Props {
   open: boolean
@@ -27,7 +28,7 @@ export function Sheet({ open, onClose, title, children, tall }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end sm:justify-center sm:items-center sm:p-6">
       <button
-        aria-label="Schließen"
+        aria-label={tr('Schließen', 'Close')}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />

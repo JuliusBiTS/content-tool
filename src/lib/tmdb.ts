@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import type { SearchResult, SeasonMeta } from './types'
+import { tr, getLang } from './i18n'
 
 const IMG = 'https://image.tmdb.org/t/p'
 export const tmdbPoster = (path: string | null, size = 'w342') =>
@@ -20,7 +21,8 @@ interface TmdbSearchItem {
 
 async function callFn<T>(params: Record<string, string>): Promise<T> {
   const { data, error } = await supabase.functions.invoke<T>('tmdb-search', {
-    body: params,
+    // titles, descriptions and genres come back in the app's language
+    body: { ...params, lang: getLang() },
   })
   if (error) throw error
   return data as T
@@ -50,7 +52,7 @@ export async function searchTmdb(query: string): Promise<SearchResult[]> {
         source: 'tmdb' as const,
         source_id: `${r.media_type}:${r.id}`,
         kind: (isTv ? 'series' : 'movie') as SearchResult['kind'],
-        title: (isTv ? r.name : r.title) ?? 'Unbenannt',
+        title: (isTv ? r.name : r.title) ?? tr('Unbenannt', 'Untitled'),
         original_title: (isTv ? r.original_name : r.original_title) || undefined,
         year: date ? Number(date.slice(0, 4)) : null,
         poster_url: tmdbPoster(r.poster_path),
@@ -111,7 +113,7 @@ export async function getTmdbDetail(sourceId: string): Promise<MediaDetail> {
         .filter((s) => s.season_number > 0)
         .map((s) => ({
           number: s.season_number,
-          name: s.name || `Staffel ${s.season_number}`,
+          name: s.name || tr(`Staffel ${s.season_number}`, `Season ${s.season_number}`),
           episodeCount: s.episode_count,
         })),
     }
@@ -174,7 +176,7 @@ export async function getRecommendations(sourceId: string): Promise<SearchResult
       source: 'tmdb',
       source_id: `${type}:${r.id}`,
       kind: isTv ? 'series' : 'movie',
-      title: (isTv ? r.name : r.title) ?? 'Unbenannt',
+      title: (isTv ? r.name : r.title) ?? tr('Unbenannt', 'Untitled'),
       year: date ? Number(date.slice(0, 4)) : null,
       poster_url: tmdbPoster(r.poster_path),
       overview: r.overview || null,
@@ -194,7 +196,7 @@ export async function getTrending(): Promise<SearchResult[]> {
         source: 'tmdb' as const,
         source_id: `${r.media_type}:${r.id}`,
         kind: (isTv ? 'series' : 'movie') as SearchResult['kind'],
-        title: (isTv ? r.name : r.title) ?? 'Unbenannt',
+        title: (isTv ? r.name : r.title) ?? tr('Unbenannt', 'Untitled'),
         year: date ? Number(date.slice(0, 4)) : null,
         poster_url: tmdbPoster(r.poster_path),
         overview: r.overview || null,

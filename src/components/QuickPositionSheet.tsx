@@ -8,13 +8,14 @@ import {
   totalEpisodes,
 } from '../lib/progress'
 import type { Item, ItemStatus } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 const STATUS_LABELS: Record<ItemStatus, string> = {
-  watching: 'Schaue',
-  planned: 'Geplant',
-  paused: 'Pausiert',
-  done: 'Fertig',
-  dropped: 'Abgebrochen',
+  watching: tr('Schaue', 'Watching'),
+  planned: tr('Geplant', 'Planned'),
+  paused: tr('Pausiert', 'Paused'),
+  done: tr('Fertig', 'Done'),
+  dropped: tr('Abgebrochen', 'Dropped'),
 }
 
 function seasonEpisodeToAbsolute(item: Item, season: number, episode: number): number {
@@ -56,7 +57,8 @@ export function QuickPositionSheet({
 
   const total =
     isEpisodic ? totalEpisodes(item) : item.total_units
-  const unit = item.kind === 'book' ? 'Seite' : item.kind === 'movie' ? 'Minute' : 'Folge'
+  const unit =
+    item.kind === 'book' ? tr('Seite', 'Page') : item.kind === 'movie' ? tr('Minute', 'Minute') : tr('Folge', 'Episode')
 
   async function save() {
     const target = useSeasons ? seasonEpisodeToAbsolute(item, season, episode) : pos
@@ -66,12 +68,12 @@ export function QuickPositionSheet({
 
   return (
     <Sheet open={open} onClose={onClose} title={item.title}>
-      <p className="mb-4 text-sm text-muted">Aktuell: {positionLabel(item)}</p>
+      <p className="mb-4 text-sm text-muted">{tr('Aktuell', 'Now')}: {positionLabel(item)}</p>
 
       {useSeasons ? (
         <div className="space-y-4">
           <label className="block">
-            <span className="mb-1 block text-sm text-muted">Staffel</span>
+            <span className="mb-1 block text-sm text-muted">{tr('Staffel', 'Season')}</span>
             <select
               value={season}
               onChange={(e) => {
@@ -82,13 +84,13 @@ export function QuickPositionSheet({
             >
               {seasons.map((s) => (
                 <option key={s.number} value={s.number}>
-                  {s.name} ({s.episodeCount} Folgen)
+                  {s.name} ({s.episodeCount} {tr('Folgen', 'episodes')})
                 </option>
               ))}
             </select>
           </label>
           <Stepper
-            label="Folge"
+            label={tr('Folge', 'Episode')}
             value={episode}
             min={0}
             max={seasons.find((s) => s.number === season)?.episodeCount ?? 99}
@@ -110,7 +112,7 @@ export function QuickPositionSheet({
         onClick={() => void save()}
         className="mt-6 w-full rounded-lg bg-accent py-3 font-semibold text-white active:scale-[0.98]"
       >
-        Speichern
+        {tr('Speichern', 'Save')}
       </button>
 
       <div className="mt-6">

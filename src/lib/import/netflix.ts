@@ -1,6 +1,7 @@
 import { unzipSync, strFromU8 } from 'fflate'
 import { parseCsv } from './csv'
 import { norm } from './text'
+import { tr } from '../i18n'
 
 /**
  * Netflix viewing history. Two shapes exist:
@@ -113,7 +114,7 @@ export async function readNetflixFile(file: File, fallbackOrder?: DateOrder): Pr
     const pick =
       names.find((n) => /viewingactivity\.csv$/i.test(n)) ??
       names.find((n) => /netflixviewinghistory\.csv$/i.test(n))
-    if (!pick) throw new Error('Im ZIP wurde keine ViewingActivity.csv gefunden.')
+    if (!pick) throw new Error(tr('Im ZIP wurde keine ViewingActivity.csv gefunden.', 'No ViewingActivity.csv found in the ZIP.'))
     return parseNetflixCsv(strFromU8(entries[pick]), fallbackOrder)
   }
   return parseNetflixCsv(strFromU8(buf), fallbackOrder)

@@ -14,28 +14,29 @@ import { KIND_LABEL } from '../lib/kinds'
 import { setFinishedAt } from '../lib/repo'
 import { localDayKey } from '../lib/showLogic'
 import type { MediaKind } from '../lib/types'
+import { tr, locale } from '../lib/i18n'
 
 const KINDS: { key: MediaKind | 'all'; label: string }[] = [
-  { key: 'all', label: 'Alle' },
-  { key: 'movie', label: 'Filme' },
-  { key: 'series', label: 'Serien' },
+  { key: 'all', label: tr('Alle', 'All') },
+  { key: 'movie', label: tr('Filme', 'Movies') },
+  { key: 'series', label: tr('Serien', 'Series') },
   { key: 'anime', label: 'Anime' },
   { key: 'manga', label: 'Manga' },
-  { key: 'book', label: 'Bücher' },
+  { key: 'book', label: tr('Bücher', 'Books') },
 ]
 
 const PAGE_DAYS = 25
 
 function dayLabel(day: string): string {
-  if (!day) return 'Ohne Datum'
+  if (!day) return tr('Ohne Datum', 'No date')
   const d = new Date(day + 'T12:00:00')
   const today = new Date()
   today.setHours(12, 0, 0, 0)
   const diff = Math.round((today.getTime() - d.getTime()) / 864e5)
-  if (diff === 0) return 'Heute'
-  if (diff === 1) return 'Gestern'
-  if (diff > 1 && diff < 7) return d.toLocaleDateString('de-DE', { weekday: 'long' })
-  return d.toLocaleDateString('de-DE', {
+  if (diff === 0) return tr('Heute', 'Today')
+  if (diff === 1) return tr('Gestern', 'Yesterday')
+  if (diff > 1 && diff < 7) return d.toLocaleDateString(locale(), { weekday: 'long' })
+  return d.toLocaleDateString(locale(), {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
@@ -46,25 +47,27 @@ function dayLabel(day: string): string {
 const monthKey = (day: string) => day.slice(0, 7)
 const monthLabel = (day: string) =>
   !day
-    ? 'Ohne Datum'
-    : new Date(day + 'T12:00:00').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
+    ? tr('Ohne Datum', 'No date')
+    : new Date(day + 'T12:00:00').toLocaleDateString(locale(), { month: 'long', year: 'numeric' })
 
 /** What happened, in words. */
 function describe(e: HistoryEntry): string {
   const k = e.item.kind
-  if (e.kind === 'rewatch') return k === 'book' || k === 'manga' ? 'Neu begonnen' : 'Neu angefangen'
+  if (e.kind === 'rewatch') {
+    return k === 'book' || k === 'manga' ? tr('Neu begonnen', 'Started rereading') : tr('Neu angefangen', 'Started rewatching')
+  }
   if (e.kind === 'progress') return describeProgress(e.item, e.from ?? 0, e.to ?? 0)
   switch (k) {
     case 'movie':
-      return 'Film gesehen'
+      return tr('Film gesehen', 'Watched the movie')
     case 'book':
-      return 'Buch gelesen'
+      return tr('Buch gelesen', 'Finished the book')
     case 'manga':
-      return 'Manga gelesen'
+      return tr('Manga gelesen', 'Finished the manga')
     case 'anime':
-      return 'Anime abgeschlossen'
+      return tr('Anime abgeschlossen', 'Finished the anime')
     default:
-      return 'Serie abgeschlossen'
+      return tr('Serie abgeschlossen', 'Finished the series')
   }
 }
 
@@ -101,13 +104,13 @@ export function History() {
   return (
     <div className="px-4 pb-28 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
       <LibraryTabs />
-      <h1 className="mb-1 text-xl font-bold lg:text-2xl">Verlauf</h1>
-      <p className="mb-4 text-sm text-muted">Was du zuletzt gesehen und gelesen hast.</p>
+      <h1 className="mb-1 text-xl font-bold lg:text-2xl">{tr('Verlauf', 'History')}</h1>
+      <p className="mb-4 text-sm text-muted">{tr('Was du zuletzt gesehen und gelesen hast.', 'What you watched and read recently.')}</p>
 
       <input
         value={filter.query}
         onChange={(e) => update({ query: e.target.value })}
-        placeholder="Im Verlauf suchen…"
+        placeholder={tr('Im Verlauf suchen…', 'Search your history…')}
         className="mb-3 w-full rounded-lg border border-border bg-surface-2 px-4 py-2.5 outline-none focus:border-accent"
       />
 
@@ -120,10 +123,10 @@ export function History() {
       </div>
       <div className="no-scrollbar -mx-4 mb-5 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
         <Chip active={filter.onlyFinished} onClick={() => update({ onlyFinished: !filter.onlyFinished })}>
-          Nur abgeschlossen
+          {tr('Nur abgeschlossen', 'Finished only')}
         </Chip>
         <Chip active={filter.onlyRated} onClick={() => update({ onlyRated: !filter.onlyRated })}>
-          Nur bewertet
+          {tr('Nur bewertet', 'Rated only')}
         </Chip>
       </div>
 
@@ -137,7 +140,7 @@ export function History() {
 
       {entries && filtered.length === 0 && (
         <p className="mt-12 text-center text-sm text-muted">
-          {entries.length === 0 ? 'Noch nichts im Verlauf.' : 'Nichts gefunden.'}
+          {entries.length === 0 ? tr('Noch nichts im Verlauf.', 'Your history is empty.') : tr('Nichts gefunden.', 'Nothing found.')}
         </p>
       )}
 
@@ -151,7 +154,7 @@ export function History() {
                   {monthLabel(g.day)}
                   <span className="text-xs font-normal text-muted">
                     {perMonth.get(monthKey(g.day))}{' '}
-                    {perMonth.get(monthKey(g.day)) === 1 ? 'Eintrag' : 'Einträge'}
+                    {perMonth.get(monthKey(g.day)) === 1 ? tr('Eintrag', 'entry') : tr('Einträge', 'entries')}
                   </span>
                 </h2>
               )}
@@ -161,8 +164,10 @@ export function History() {
                 </h3>
               ) : (
                 <p className="mb-2 text-xs text-muted">
-                  Hier fehlt das Sehdatum (z. B. aus Letterboxd). Tipp auf „Datum setzen“, dann
-                  rutscht der Film an die richtige Stelle.
+                  {tr(
+                    'Hier fehlt das Sehdatum (z. B. aus Letterboxd). Tipp auf „Datum setzen“, dann rutscht der Film an die richtige Stelle.',
+                    'These have no watch date (for example from Letterboxd). Tap “Set date” and the movie moves to the right place.',
+                  )}
                 </p>
               )}
               <div className="space-y-2">
@@ -180,7 +185,7 @@ export function History() {
           onClick={() => setVisibleDays((n) => n + PAGE_DAYS)}
           className="mt-6 w-full rounded-lg border border-border py-2.5 text-sm"
         >
-          Ältere anzeigen
+          {tr('Ältere anzeigen', 'Show older')}
         </button>
       )}
     </div>
@@ -234,7 +239,11 @@ function Row({ e }: { e: HistoryEntry }) {
               />
             ) : (
               <button onClick={() => setEditing(true)} className="underline decoration-dotted">
-                {e.undated ? 'Datum setzen' : e.estimated ? 'Datum geschätzt · ändern' : 'Datum ändern'}
+                {e.undated
+                  ? tr('Datum setzen', 'Set date')
+                  : e.estimated
+                    ? tr('Datum geschätzt · ändern', 'Date estimated · change')
+                    : tr('Datum ändern', 'Change date')}
               </button>
             ))}
         </div>

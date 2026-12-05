@@ -1,4 +1,5 @@
 import type { Item, SeasonMeta } from './types'
+import { tr } from './i18n'
 
 export const EPISODIC: Item['kind'][] = ['series', 'anime']
 
@@ -36,27 +37,29 @@ export function positionLabel(item: Item): string {
   const pos = item.current_position
   switch (item.kind) {
     case 'movie': {
-      if (item.status === 'done') return 'Gesehen'
-      if (!item.total_units) return pos > 0 ? 'Angesehen' : 'Nicht gestartet'
+      if (item.status === 'done') return tr('Gesehen', 'Watched')
+      if (!item.total_units) return pos > 0 ? tr('Angesehen', 'Started') : tr('Nicht gestartet', 'Not started')
       return `${Math.round((pos / item.total_units) * 100)}%`
     }
     case 'book': {
-      if (!item.total_units) return `Seite ${pos}`
-      return `S. ${pos} / ${item.total_units}`
+      if (!item.total_units) return tr(`Seite ${pos}`, `Page ${pos}`)
+      return tr(`S. ${pos} / ${item.total_units}`, `p. ${pos} / ${item.total_units}`)
     }
     case 'manga': {
-      if (pos <= 0) return 'Noch nicht gestartet'
-      return item.total_units ? `Kap. ${pos} / ${item.total_units}` : `Kapitel ${pos}`
+      if (pos <= 0) return tr('Noch nicht gestartet', 'Not started yet')
+      return item.total_units
+        ? tr(`Kap. ${pos} / ${item.total_units}`, `Ch. ${pos} / ${item.total_units}`)
+        : tr(`Kapitel ${pos}`, `Chapter ${pos}`)
     }
     default: {
-      if (pos <= 0) return 'Noch nicht gestartet'
+      if (pos <= 0) return tr('Noch nicht gestartet', 'Not started yet')
       if (item.metadata.absoluteNumbering) {
         const t = totalEpisodes(item)
-        return t ? `Folge ${pos} / ${t}` : `Folge ${pos}`
+        return t ? tr(`Folge ${pos} / ${t}`, `Episode ${pos} / ${t}`) : tr(`Folge ${pos}`, `Episode ${pos}`)
       }
       const se = absoluteToSeasonEpisode(item, pos)
       if (se) return `S${se.season} E${se.episode}`
-      return `Folge ${pos}`
+      return tr(`Folge ${pos}`, `Episode ${pos}`)
     }
   }
 }
@@ -66,15 +69,17 @@ export function nextActionLabel(item: Item): string {
   const next = item.current_position + 1
   switch (item.kind) {
     case 'movie':
-      return item.current_position > 0 ? 'Erneut ansehen' : 'Als gesehen markieren'
+      return item.current_position > 0
+        ? tr('Erneut ansehen', 'Watch again')
+        : tr('Als gesehen markieren', 'Mark as watched')
     case 'book':
-      return '+10 Seiten'
+      return tr('+10 Seiten', '+10 pages')
     case 'manga':
-      return `Kapitel ${next}`
+      return tr(`Kapitel ${next}`, `Chapter ${next}`)
     default: {
-      if (item.metadata.absoluteNumbering) return `Folge ${next}`
+      if (item.metadata.absoluteNumbering) return tr(`Folge ${next}`, `Episode ${next}`)
       const se = absoluteToSeasonEpisode(item, next)
-      return se ? `S${se.season} E${se.episode}` : `Folge ${next}`
+      return se ? `S${se.season} E${se.episode}` : tr(`Folge ${next}`, `Episode ${next}`)
     }
   }
 }
@@ -106,12 +111,12 @@ export function isComplete(item: Item, nextPos: number): boolean {
 export function unitNoun(kind: Item['kind'], plural = false): string {
   switch (kind) {
     case 'movie':
-      return plural ? 'Filme' : 'Film'
+      return plural ? tr('Filme', 'movies') : tr('Film', 'movie')
     case 'book':
-      return plural ? 'Seiten' : 'Seite'
+      return plural ? tr('Seiten', 'pages') : tr('Seite', 'page')
     case 'manga':
-      return plural ? 'Kapitel' : 'Kapitel'
+      return plural ? tr('Kapitel', 'chapters') : tr('Kapitel', 'chapter')
     default:
-      return plural ? 'Folgen' : 'Folge'
+      return plural ? tr('Folgen', 'episodes') : tr('Folge', 'episode')
   }
 }

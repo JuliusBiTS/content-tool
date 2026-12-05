@@ -76,6 +76,10 @@ Keine Selbst-Registrierung, keine E-Mails nötig.
 
 Wer das Supabase-Projekt betreibt, kann im Dashboard alle Daten sehen (Passwörter nicht).
 
+**Sprache:** Neue Konten starten auf Englisch, umschaltbar im Profil und auf dem
+Login-Bildschirm; die Wahl hängt am Konto. Titel und Beschreibungen werden in der
+Sprache gespeichert, die beim Hinzufügen aktiv war.
+
 ## Deploy (Cloudflare Pages)
 
 1. **Workers & Pages → Create → Pages → Connect to Git** → `JuliusBiTS/content-tool`

@@ -5,6 +5,7 @@ import { Poster } from '../components/Poster'
 import { SyncPill } from '../components/SyncPill'
 import { useContinueRanked, useUpNext } from '../hooks/useData'
 import { useUpcoming } from '../hooks/useAiring'
+import { tr } from '../lib/i18n'
 
 export function Home({ onAdd }: { onAdd: () => void }) {
   const watching = useContinueRanked()
@@ -22,15 +23,15 @@ export function Home({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="pb-28 lg:pb-10">
       <header className="flex items-center justify-between px-4 pb-3 pt-4 lg:px-8 lg:pt-8">
-        <h1 className="font-display text-xl font-bold lg:text-2xl">Weiterschauen</h1>
+        <h1 className="font-display text-xl font-bold lg:text-2xl">{tr('Weiterschauen', 'Continue')}</h1>
         <div className="flex items-center gap-4 lg:hidden">
-          <Link to="/history" className="text-lg text-muted" aria-label="Verlauf">
+          <Link to="/history" className="text-lg text-muted" aria-label={tr('Verlauf', 'History')}>
             ⟲
           </Link>
-          <Link to="/discover" className="text-lg text-muted" aria-label="Entdecken">
+          <Link to="/discover" className="text-lg text-muted" aria-label={tr('Entdecken', 'Discover')}>
             ✦
           </Link>
-          <Link to="/stats" className="text-lg text-muted" aria-label="Statistik">
+          <Link to="/stats" className="text-lg text-muted" aria-label={tr('Statistik', 'Stats')}>
             ◔
           </Link>
           <SyncPill />
@@ -47,15 +48,15 @@ export function Home({ onAdd }: { onAdd: () => void }) {
       {empty && (
         <div className="mt-16 px-4 text-center lg:mt-24">
           <div className="text-4xl">🍿</div>
-          <p className="mt-3 font-medium">Noch nichts hier.</p>
+          <p className="mt-3 font-medium">{tr('Noch nichts hier.', 'Nothing here yet.')}</p>
           <p className="mt-1 text-sm text-muted">
-            Füge eine Serie, einen Film oder ein Buch hinzu.
+            {tr('Füge eine Serie, einen Film oder ein Buch hinzu.', 'Add a series, a movie or a book.')}
           </p>
           <button
             onClick={onAdd}
             className="mt-4 rounded-lg bg-accent px-5 py-2.5 font-semibold text-white"
           >
-            + Hinzufügen
+            + {tr('Hinzufügen', 'Add')}
           </button>
         </div>
       )}
@@ -72,7 +73,10 @@ export function Home({ onAdd }: { onAdd: () => void }) {
           className="mx-4 mt-4 flex items-center justify-between rounded-card border border-[var(--color-accent)]/40 bg-accent-soft/50 px-4 py-3 text-sm lg:mx-8"
         >
           <span>
-            <b>{newThisWeek}</b> {newThisWeek === 1 ? 'Neuerscheinung' : 'Neuerscheinungen'} diese Woche
+            <b>{newThisWeek}</b>{' '}
+            {newThisWeek === 1
+              ? tr('Neuerscheinung diese Woche', 'new release this week')
+              : tr('Neuerscheinungen diese Woche', 'new releases this week')}
           </span>
           <span className="text-muted">›</span>
         </Link>
@@ -88,7 +92,7 @@ export function Home({ onAdd }: { onAdd: () => void }) {
 
       {upNext && upNext.length > 0 && (
         <section className="mt-8 px-4 lg:mt-12 lg:px-8">
-          <h2 className="mb-3 text-sm font-semibold text-muted">Als Nächstes</h2>
+          <h2 className="mb-3 text-sm font-semibold text-muted">{tr('Als Nächstes', 'Up next')}</h2>
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 lg:mx-0 lg:flex-wrap lg:px-0">
             {upNext.map((item) => (
               <Link key={item.id} to={`/item/${item.id}`} viewTransition className="w-24 shrink-0 lg:w-28">

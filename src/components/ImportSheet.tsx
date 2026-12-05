@@ -9,6 +9,7 @@ import {
   type ImportPlan,
   type ImportResult,
 } from '../lib/import/letterboxd'
+import { tr } from '../lib/i18n'
 
 type Phase = 'pick' | 'confirm' | 'running' | 'done'
 
@@ -38,13 +39,13 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
     try {
       const p = await readLetterboxdFile(file)
       if (p.rated.length === 0 && p.watchlist.length === 0) {
-        setError('Keine Filme gefunden. Lade den ZIP-Export oder ratings.csv hoch.')
+        setError(tr('Keine Filme gefunden. Lade den ZIP-Export oder ratings.csv hoch.', 'No movies found. Upload the ZIP export or ratings.csv.'))
         return
       }
       setPlan(p)
       setPhase('confirm')
     } catch {
-      setError('Datei konnte nicht gelesen werden. ZIP-Export oder ratings.csv erwartet.')
+      setError(tr('Datei konnte nicht gelesen werden. ZIP-Export oder ratings.csv erwartet.', 'Could not read the file. Expected the ZIP export or ratings.csv.'))
     }
   }
 
@@ -60,9 +61,9 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       setResult(r)
       setPhase('done')
       queueSync(300)
-      toast.show(`${r.added} Filme importiert`)
+      toast.show(tr(`${r.added} Filme importiert`, `${r.added} movies imported`))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import fehlgeschlagen')
+      setError(err instanceof Error ? err.message : tr('Import fehlgeschlagen', 'Import failed'))
       setPhase('confirm')
     }
   }
@@ -78,19 +79,19 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
           setTimeout(reset, 200)
         }
       }}
-      title="Aus Letterboxd importieren"
+      title={tr('Aus Letterboxd importieren', 'Import from Letterboxd')}
     >
       {phase === 'pick' && (
         <div className="space-y-4">
           <ol className="space-y-1 text-sm text-muted">
-            <li>1. Auf letterboxd.com → Settings → <b>Import &amp; Export</b> → <b>Export Your Data</b></li>
-            <li>2. Die heruntergeladene <b>.zip</b> (oder die <b>ratings.csv</b> daraus) hier hochladen</li>
+            <li>1. {tr('Auf letterboxd.com', 'On letterboxd.com')} → Settings → <b>Import &amp; Export</b> → <b>Export Your Data</b></li>
+            <li>2. {tr('Die heruntergeladene .zip (oder die ratings.csv daraus) hier hochladen', 'Upload the downloaded .zip (or the ratings.csv inside it) here')}</li>
           </ol>
           <button
             onClick={() => fileRef.current?.click()}
             className="w-full rounded-lg border border-dashed border-border py-6 text-sm text-muted"
           >
-            Datei auswählen (.zip / .csv)
+            {tr('Datei auswählen', 'Choose file')} (.zip / .csv)
           </button>
           <input
             ref={fileRef}
@@ -106,11 +107,11 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
       {phase === 'confirm' && plan && (
         <div className="space-y-4">
           <div className="rounded-card border border-border bg-surface-2 p-4 text-sm">
-            <Row label="Bewertete Filme" value={plan.rated.length} />
+            <Row label={tr('Bewertete Filme', 'Rated movies')} value={plan.rated.length} />
             <Row label="Watchlist" value={plan.watchlist.length} />
           </div>
           <label className="flex items-center justify-between text-sm">
-            <span>Watchlist als „Geplant" mitimportieren</span>
+            <span>{tr('Watchlist als „Geplant“ mitimportieren', 'Also import the watchlist as “Planned”')}</span>
             <input
               type="checkbox"
               checked={includeWatchlist}
@@ -119,16 +120,18 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             />
           </label>
           <p className="text-xs text-muted">
-            Titel werden über TMDB abgeglichen (für Poster). Bereits vorhandene Filme
-            werden übersprungen. Das kann bei großen Listen ein paar Minuten dauern.
+            {tr(
+              'Titel werden über TMDB abgeglichen (für Poster). Bereits vorhandene Filme werden übersprungen. Das kann bei großen Listen ein paar Minuten dauern.',
+              'Titles are matched via TMDB (for posters). Movies you already have are skipped. Large lists can take a few minutes.',
+            )}
           </p>
           {error && <p className="text-sm text-danger">{error}</p>}
           <button
             onClick={() => void start()}
             className="w-full rounded-lg bg-accent py-3 font-semibold text-white"
           >
-            {plan.rated.length + (includeWatchlist ? plan.watchlist.length : 0)} Einträge
-            importieren
+            {tr('Importieren', 'Import')}: {plan.rated.length + (includeWatchlist ? plan.watchlist.length : 0)}{' '}
+            {tr('Einträge', 'entries')}
           </button>
         </div>
       )}
@@ -142,22 +145,22 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             />
           </div>
           <p className="text-sm text-muted">
-            {progress.done} / {progress.total} verarbeitet
+            {progress.done} / {progress.total} {tr('verarbeitet', 'processed')}
           </p>
-          <p className="text-xs text-muted">Fenster offen lassen.</p>
+          <p className="text-xs text-muted">{tr('Fenster offen lassen.', 'Keep this window open.')}</p>
         </div>
       )}
 
       {phase === 'done' && result && (
         <div className="space-y-4">
           <div className="rounded-card border border-border bg-surface-2 p-4 text-sm">
-            <Row label="Importiert" value={result.added} />
-            <Row label="Übersprungen (schon da)" value={result.skipped} />
-            <Row label="Ohne TMDB-Treffer" value={result.unmatched.length} />
+            <Row label={tr('Importiert', 'Imported')} value={result.added} />
+            <Row label={tr('Übersprungen (schon da)', 'Skipped (already there)')} value={result.skipped} />
+            <Row label={tr('Ohne TMDB-Treffer', 'No TMDB match')} value={result.unmatched.length} />
           </div>
           {result.unmatched.length > 0 && (
             <details className="text-xs text-muted">
-              <summary>Ohne Poster angelegt</summary>
+              <summary>{tr('Ohne Poster angelegt', 'Added without poster')}</summary>
               <p className="mt-1">{result.unmatched.join(', ')}</p>
             </details>
           )}
@@ -168,7 +171,7 @@ export function ImportSheet({ open, onClose }: { open: boolean; onClose: () => v
             }}
             className="w-full rounded-lg bg-accent py-3 font-semibold text-white"
           >
-            Fertig
+            {tr('Fertig', 'Done')}
           </button>
         </div>
       )}

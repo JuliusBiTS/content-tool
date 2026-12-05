@@ -4,6 +4,7 @@ import { Heatmap } from '../components/Heatmap'
 import { useAllItems, useRecentEvents } from '../hooks/useData'
 import { computeInsights, formatHours } from '../lib/stats'
 import { KIND_LABEL_PLURAL } from '../lib/kinds'
+import { tr } from '../lib/i18n'
 
 export function Stats() {
   const events = useRecentEvents(6000)
@@ -19,32 +20,32 @@ export function Stats() {
   return (
     <div className="px-4 pb-28 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold lg:text-2xl">Statistik</h1>
+        <h1 className="text-xl font-bold lg:text-2xl">{tr('Statistik', 'Stats')}</h1>
         <Link to="/review" className="text-sm text-accent">
-          Rückblick →
+          {tr('Rückblick', 'Year in review')} →
         </Link>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label="Diese Woche" value={formatHours(s.minutesWindow(7))} />
-        <Stat label="Letzte 30 Tage" value={formatHours(s.minutesWindow(30))} />
-        <Stat label="Streak" value={`${s.streak}`} sub="Tage" />
-        <Stat label="Insgesamt" value={formatHours(s.minutesTotal)} />
+        <Stat label={tr('Diese Woche', 'This week')} value={formatHours(s.minutesWindow(7))} />
+        <Stat label={tr('Letzte 30 Tage', 'Last 30 days')} value={formatHours(s.minutesWindow(30))} />
+        <Stat label="Streak" value={`${s.streak}`} sub={tr('Tage', 'days')} />
+        <Stat label={tr('Insgesamt', 'All time')} value={formatHours(s.minutesTotal)} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section className="min-w-0 rounded-card border border-border bg-surface p-4">
-          <h2 className="mb-3 text-sm font-semibold text-muted">Aktivität</h2>
+          <h2 className="mb-3 text-sm font-semibold text-muted">{tr('Aktivität', 'Activity')}</h2>
           <Heatmap counts={s.counts} />
           {s.bestWeekday && (
             <p className="mt-3 text-xs text-muted">
-              Am aktivsten: <b className="text-text">{s.bestWeekday.day}</b>
+              {tr('Am aktivsten', 'Most active')}: <b className="text-text">{s.bestWeekday.day}</b>
             </p>
           )}
         </section>
 
         <section className="min-w-0 rounded-card border border-border bg-surface p-4">
-          <h2 className="mb-3 text-sm font-semibold text-muted">Sammlung</h2>
+          <h2 className="mb-3 text-sm font-semibold text-muted">{tr('Sammlung', 'Collection')}</h2>
           <div className="space-y-2 text-sm">
             {s.byKind
               .filter((k) => k.n > 0)
@@ -52,10 +53,10 @@ export function Stats() {
                 <Row key={kind} label={KIND_LABEL_PLURAL[kind]} value={n} />
               ))}
             <div className="border-t border-border pt-2">
-              <Row label="Abgeschlossen" value={s.completed} bold />
-              <Row label="Aktiv" value={s.active} bold />
+              <Row label={tr('Abgeschlossen', 'Finished')} value={s.completed} bold />
+              <Row label={tr('Aktiv', 'Active')} value={s.active} bold />
               {s.dropRate > 0 && (
-                <Row label="Abbruchquote" value={`${Math.round(s.dropRate * 100)}%`} bold />
+                <Row label={tr('Abbruchquote', 'Drop rate')} value={`${Math.round(s.dropRate * 100)}%`} bold />
               )}
             </div>
           </div>
@@ -64,7 +65,7 @@ export function Stats() {
 
       {/* Monthly pace */}
       <section className="mt-6 rounded-card border border-border bg-surface p-4">
-        <h2 className="mb-3 text-sm font-semibold text-muted">Letzte 6 Monate</h2>
+        <h2 className="mb-3 text-sm font-semibold text-muted">{tr('Letzte 6 Monate', 'Last 6 months')}</h2>
         <div className="flex items-end justify-between gap-2" style={{ height: 96 }}>
           {s.monthly.map((m, i) => (
             <div key={i} className="flex flex-1 flex-col items-center gap-1">
@@ -84,7 +85,7 @@ export function Stats() {
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {s.genres.length > 0 && (
             <section className="rounded-card border border-border bg-surface p-4">
-              <h2 className="mb-3 text-sm font-semibold text-muted">Lieblings-Genres</h2>
+              <h2 className="mb-3 text-sm font-semibold text-muted">{tr('Lieblings-Genres', 'Favourite genres')}</h2>
               <div className="flex flex-wrap gap-2">
                 {s.genres.map((g) => (
                   <span
@@ -99,7 +100,7 @@ export function Stats() {
           )}
           {s.creators.length > 0 && (
             <section className="rounded-card border border-border bg-surface p-4">
-              <h2 className="mb-3 text-sm font-semibold text-muted">Meistgesehen von</h2>
+              <h2 className="mb-3 text-sm font-semibold text-muted">{tr('Meistgesehen von', 'Most watched creators')}</h2>
               <div className="space-y-1 text-sm">
                 {s.creators.map((c) => (
                   <div key={c.name} className="text-muted">
@@ -114,15 +115,17 @@ export function Stats() {
 
       {s.calibration && (
         <section className="mt-6 rounded-card border border-border bg-surface p-4 text-sm">
-          <h2 className="mb-1 text-sm font-semibold text-muted">Bewertungs-Kalibrierung</h2>
+          <h2 className="mb-1 text-sm font-semibold text-muted">{tr('Bewertungs-Kalibrierung', 'Rating calibration')}</h2>
           <p className="text-muted">
-            Du bewertest im Schnitt{' '}
+            {tr('Du bewertest im Schnitt', 'On average you rate')}{' '}
             <b className="text-text">
               {s.calibration.delta >= 0 ? '+' : ''}
               {(s.calibration.delta / 2).toFixed(1)}★
             </b>{' '}
-            {s.calibration.delta >= 0 ? 'höher' : 'niedriger'} als die Community
-            <span className="text-xs"> ({s.calibration.sample} Titel)</span>.
+            {s.calibration.delta >= 0
+              ? tr('höher als die Community', 'higher than the community')
+              : tr('niedriger als die Community', 'lower than the community')}
+            <span className="text-xs"> ({s.calibration.sample} {tr('Titel', 'titles')})</span>.
           </p>
         </section>
       )}

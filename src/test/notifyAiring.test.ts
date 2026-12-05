@@ -10,7 +10,7 @@ let helpers: {
   sinceFor: (l: (string | null)[], now: number) => number
   isQuietHour: (h: number) => boolean
   berlinHour: (now: number) => number
-  buildPushes: (h: { title: string; body: string; tag: string; at: number }[]) => { title: string; body: string; tag: string }[]
+  buildPushes: (h: { title: string; body: string; tag: string; at: number }[], lang?: string) => { title: string; body: string; tag: string }[]
 }
 
 const ENV: Record<string, string> = {
@@ -347,5 +347,36 @@ describe('notify-airing: one user’s odd data never costs another their pushes'
     const query = calls.find(([u]) => String(u).includes('anilist'))!
     expect(JSON.parse(String((query[1] as { body: string }).body)).variables.ids).toEqual([21])
     expect(minePushed()).toHaveLength(1)
+  })
+})
+
+describe('notify-airing: each user gets their own language', () => {
+  it('sends German and English side by side, including the episode name', async () => {
+    fake.subs.push({ user_id: 'u2', endpoint: 'https://push/2', p256dh: 'p', auth: 'a', last_notified_at: null })
+    fake.users.u2 = { created_at: '2026-12-06T00:00:00Z' } // new account → English
+    fake.items = [item({ id: 'g' }), item({ id: 'e', user_id: 'u2' })]
+    stubNetwork({
+      tmdb: { '1': { last_episode_to_air: { air_date: '2026-10-13', season_number: 1, episode_number: 3 } } },
+    })
+    await call()
+    const body = (endpoint: string) => push.sent.find((p) => p.endpoint === endpoint)!.payload.body
+    expect(body('https://push/1')).toBe('S1 E3 ist da. · 3 offen')
+    expect(body('https://push/2')).toBe('S1 E3 is out. · 3 to catch up')
+    const urls = vi.mocked(fetch).mock.calls.map(([u]) => String(u))
+    expect(urls.some((u) => u.includes('language=de-DE'))).toBe(true)
+    expect(urls.some((u) => u.includes('language=en-US'))).toBe(true)
+  })
+
+  it('a saved choice beats the account age, and the summary is translated', async () => {
+    fake.users.u1 = { user_metadata: { lang: 'en' }, created_at: '2026-08-01T00:00:00Z' }
+    const hit = (n: number) => ({ title: `Show ${n}`, body: '', tag: `t${n}`, at: n })
+    const digest = helpers.buildPushes([1, 2, 3, 4, 5].map(hit), 'en')
+    expect(digest[0].body).toBe('5 new releases: Show 5, Show 4, Show 3 and 2 more')
+    fake.items = [item({ id: 'g' })]
+    stubNetwork({
+      tmdb: { '1': { last_episode_to_air: { air_date: '2026-10-13', season_number: 1, episode_number: 1 } } },
+    })
+    await call()
+    expect(push.sent[0].payload.body).toBe('S1 E1 is out.')
   })
 })

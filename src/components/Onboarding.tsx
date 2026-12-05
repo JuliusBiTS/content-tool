@@ -1,12 +1,34 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
+import { tr } from '../lib/i18n'
 
 const KEY = 'onboarding:done'
 
 const SLIDES = [
-  { icon: '▶', title: 'Ein Tap = geloggt', body: 'Auf der Startseite tippst du „+1" – die nächste Folge ist eingetragen. Fehltipp? Der Rückgängig-Toast fängt ihn ab.' },
-  { icon: '📅', title: 'Diese Woche', body: 'Neue Folgen deiner laufenden Serien, nach Tag sortiert. Optional als Push-Benachrichtigung.' },
-  { icon: '🎲', title: 'Was schauen?', body: 'Entdecken schlägt dir Titel nach deinem Geschmack vor und würfelt aus deiner Watchlist.' },
+  {
+    icon: '▶',
+    title: tr('Ein Tap = geloggt', 'One tap, logged'),
+    body: tr(
+      'Auf der Startseite tippst du „+1“ – die nächste Folge ist eingetragen. Fehltipp? Der Rückgängig-Toast fängt ihn ab.',
+      'Tap “+1” on the home screen and the next episode is logged. Tapped by mistake? Undo it from the pop-up.',
+    ),
+  },
+  {
+    icon: '📅',
+    title: tr('Diese Woche', 'This week'),
+    body: tr(
+      'Neue Folgen deiner laufenden Serien, nach Tag sortiert. Optional als Push-Benachrichtigung.',
+      'New episodes of the shows you follow, sorted by day. Push notifications are optional.',
+    ),
+  },
+  {
+    icon: '🎲',
+    title: tr('Was schauen?', 'What to watch?'),
+    body: tr(
+      'Entdecken schlägt dir Titel nach deinem Geschmack vor und würfelt aus deiner Watchlist.',
+      'Discover suggests titles based on your taste and can pick one at random from your watchlist.',
+    ),
+  },
 ]
 
 export function Onboarding() {
@@ -57,13 +79,13 @@ export function Onboarding() {
 
         <div className="mt-5 flex gap-2">
           <button onClick={close} className="flex-1 rounded-lg border border-border py-2.5 text-sm">
-            Überspringen
+            {tr('Überspringen', 'Skip')}
           </button>
           <button
             onClick={() => (last ? close() : setStep(step + 1))}
             className="flex-1 rounded-lg bg-accent py-2.5 text-sm font-semibold text-white"
           >
-            {last ? 'Los' : 'Weiter'}
+            {last ? tr('Los', 'Start') : tr('Weiter', 'Next')}
           </button>
         </div>
       </div>

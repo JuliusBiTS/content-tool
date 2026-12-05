@@ -3,7 +3,8 @@
 // Secret:  supabase secrets set TMDB_TOKEN=<your TMDB v4 Read Access Token>
 
 const TMDB = 'https://api.themoviedb.org/3'
-const LANG = 'de-DE'
+/** app language → TMDB language; older app versions send nothing (German) */
+const LANGS: Record<string, string> = { de: 'de-DE', en: 'en-US' }
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -19,11 +20,11 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-async function tmdb(path: string): Promise<unknown> {
+async function tmdb(path: string, language: string): Promise<unknown> {
   const token = Deno.env.get('TMDB_TOKEN')
   if (!token) throw new Error('TMDB_TOKEN not configured')
   const sep = path.includes('?') ? '&' : '?'
-  const res = await fetch(`${TMDB}${path}${sep}language=${LANG}`, {
+  const res = await fetch(`${TMDB}${path}${sep}language=${language}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
   })
   if (!res.ok) throw new Error(`TMDB ${res.status}`)
@@ -54,11 +55,13 @@ export async function handle(req: Request): Promise<Response> {
   try {
     if (!(await isSignedIn(req))) return json({ error: 'not signed in' }, 401)
 
-    const { mode, q, type, id, season } = await req.json()
+    const { mode, q, type, id, season, lang } = await req.json()
+    const language = LANGS[String(lang)] ?? 'de-DE'
+    const get = (path: string) => tmdb(path, language)
 
     if (mode === 'search') {
       if (!q || String(q).trim().length < 2) return json({ results: [] })
-      const data = await tmdb(
+      const data = await get(
         `/search/multi?query=${encodeURIComponent(String(q))}&include_adult=false&page=1`,
       )
       return json(data)
@@ -67,14 +70,14 @@ export async function handle(req: Request): Promise<Response> {
     if (mode === 'detail') {
       if (type !== 'tv' && type !== 'movie') return json({ error: 'bad type' }, 400)
       const append = type === 'movie' ? '?append_to_response=credits' : ''
-      const data = await tmdb(`/${type}/${encodeURIComponent(String(id))}${append}`)
+      const data = await get(`/${type}/${encodeURIComponent(String(id))}${append}`)
       return json(data)
     }
 
     // Streaming availability for a region (default DE).
     if (mode === 'providers') {
       if (type !== 'tv' && type !== 'movie') return json({ error: 'bad type' }, 400)
-      const data = await tmdb(`/${type}/${encodeURIComponent(String(id))}/watch/providers`)
+      const data = await get(`/${type}/${encodeURIComponent(String(id))}/watch/providers`)
       return json(data)
     }
 
@@ -82,29 +85,30 @@ export async function handle(req: Request): Promise<Response> {
     if (mode === 'recommendations') {
       if (type !== 'tv' && type !== 'movie') return json({ error: 'bad type' }, 400)
       const [rec, sim] = await Promise.all([
-        tmdb(`/${type}/${encodeURIComponent(String(id))}/recommendations`),
-        tmdb(`/${type}/${encodeURIComponent(String(id))}/similar`),
+        get(`/${type}/${encodeURIComponent(String(id))}/recommendations`),
+        get(`/${type}/${encodeURIComponent(String(id))}/similar`),
       ])
       return json({ recommendations: rec, similar: sim })
     }
 
     // Trending this week (all media).
     if (mode === 'trending') {
-      const data = await tmdb('/trending/all/week')
+      const data = await get('/trending/all/week')
       return json(data)
     }
 
     // Full show payload: status, next/last episode to air, backdrop + logo.
     if (mode === 'show') {
-      const data = await tmdb(
-        `/tv/${encodeURIComponent(String(id))}?append_to_response=images&include_image_language=de,en,null`,
+      const images = language === 'de-DE' ? 'de,en,null' : 'en,null'
+      const data = await get(
+        `/tv/${encodeURIComponent(String(id))}?append_to_response=images&include_image_language=${images}`,
       )
       return json(data)
     }
 
     // One season's episode list (titles, air dates, runtimes, stills).
     if (mode === 'season') {
-      const data = await tmdb(
+      const data = await get(
         `/tv/${encodeURIComponent(String(id))}/season/${encodeURIComponent(String(season))}`,
       )
       return json(data)

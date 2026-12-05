@@ -1,6 +1,7 @@
 import { absoluteToSeasonEpisode } from './progress'
 import { localDayKey } from './showLogic'
 import type { Item, MediaKind, ProgressEvent } from './types'
+import { tr } from './i18n'
 
 export type HistoryKind = 'finish' | 'progress' | 'rewatch'
 
@@ -155,18 +156,19 @@ export function describeProgress(item: Item, from: number, to: number): string {
 
   switch (item.kind) {
     case 'book':
-      return count === 1 ? `Seite ${to}` : `Seiten ${first}–${to}`
+      return count === 1 ? tr(`Seite ${to}`, `Page ${to}`) : tr(`Seiten ${first}–${to}`, `Pages ${first}–${to}`)
     case 'manga':
-      return count === 1 ? `Kapitel ${to}` : `Kapitel ${first}–${to}`
+      return count === 1 ? tr(`Kapitel ${to}`, `Chapter ${to}`) : tr(`Kapitel ${first}–${to}`, `Chapters ${first}–${to}`)
     case 'movie':
-      return 'Film gesehen'
+      return tr('Film gesehen', 'Watched the movie')
     default: {
       const a = item.metadata.absoluteNumbering ? null : absoluteToSeasonEpisode(item, first)
       const b = item.metadata.absoluteNumbering ? null : absoluteToSeasonEpisode(item, to)
-      if (!a || !b) return count === 1 ? `Folge ${to}` : `Folge ${first}–${to} (${count} Folgen)`
+      const many = tr(`${count} Folgen`, `${count} episodes`)
+      if (!a || !b) return count === 1 ? tr(`Folge ${to}`, `Episode ${to}`) : tr(`Folge ${first}–${to} (${many})`, `Episodes ${first}–${to} (${many})`)
       if (count === 1) return `S${a.season} E${a.episode}`
-      if (a.season === b.season) return `S${a.season} E${a.episode}–E${b.episode} (${count} Folgen)`
-      return `S${a.season} E${a.episode} – S${b.season} E${b.episode} (${count} Folgen)`
+      if (a.season === b.season) return `S${a.season} E${a.episode}–E${b.episode} (${many})`
+      return `S${a.season} E${a.episode} – S${b.season} E${b.episode} (${many})`
     }
   }
 }

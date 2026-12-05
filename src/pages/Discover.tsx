@@ -9,6 +9,7 @@ import { addFromSearch, softDelete } from '../lib/repo'
 import { KIND_LABEL } from '../lib/kinds'
 import { bumpFx } from '../lib/fx'
 import type { Item, MediaKind, SearchResult } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 export function Discover() {
   const items = useAllItems()
@@ -29,29 +30,29 @@ export function Discover() {
     if (!userId) return
     bumpFx()
     const item = await addFromSearch(r, { userId, status: 'planned' })
-    toast.show(`„${r.title}" auf die Watchlist`, {
-      label: 'Rückgängig',
+    toast.show(tr(`„${r.title}“ auf die Watchlist`, `“${r.title}” added to your watchlist`), {
+      label: tr('Rückgängig', 'Undo'),
       run: () => void softDelete(item),
     })
   }
 
   return (
     <div className="px-4 pb-28 pt-4 lg:px-8 lg:pb-10 lg:pt-8">
-      <h1 className="mb-1 text-xl font-bold lg:text-2xl">Entdecken</h1>
-      <p className="mb-5 text-sm text-muted">Was als Nächstes.</p>
+      <h1 className="mb-1 text-xl font-bold lg:text-2xl">{tr('Entdecken', 'Discover')}</h1>
+      <p className="mb-5 text-sm text-muted">{tr('Was als Nächstes.', 'What to watch next.')}</p>
 
       <RandomPicker items={items ?? []} onOpen={(id) => navigate(`/item/${id}`)} />
 
       {recs && recs.length > 0 && (
-        <Shelf title="Für dich" results={recs} onAdd={add} />
+        <Shelf title={tr('Für dich', 'For you')} results={recs} onAdd={add} />
       )}
       {recs && recs.length === 0 && (
         <p className="mt-6 text-sm text-muted">
-          Bewerte ein paar abgeschlossene Titel mit 4★+, dann erscheinen hier Empfehlungen.
+          {tr('Bewerte ein paar abgeschlossene Titel mit 4★+, dann erscheinen hier Empfehlungen.', 'Rate a few finished titles 4★ or higher and recommendations will appear here.')}
         </p>
       )}
       {trend && trend.length > 0 && (
-        <Shelf title="Angesagt diese Woche" results={trend} onAdd={add} />
+        <Shelf title={tr('Angesagt diese Woche', 'Trending this week')} results={trend} onAdd={add} />
       )}
     </div>
   )
@@ -134,8 +135,8 @@ function RandomPicker({
   return (
     <section className="rounded-card border border-border bg-surface p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-muted">Zufalls-Picker</h2>
-        <span className="text-xs text-muted">{watchlistCount} auf der Watchlist</span>
+        <h2 className="text-sm font-semibold text-muted">{tr('Zufalls-Picker', 'Random pick')}</h2>
+        <span className="text-xs text-muted">{watchlistCount} {tr('auf der Watchlist', 'on your watchlist')}</span>
       </div>
 
       <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
@@ -145,7 +146,7 @@ function RandomPicker({
             active={filters.kind === k}
             onClick={() => setFilters((f) => ({ ...f, kind: k }))}
           >
-            {k === 'all' ? 'Alle' : KIND_LABEL[k]}
+            {k === 'all' ? tr('Alle', 'All') : KIND_LABEL[k]}
           </Chip>
         ))}
       </div>
@@ -156,7 +157,7 @@ function RandomPicker({
             setFilters((f) => ({ ...f, maxRuntime: f.maxRuntime === 100 ? null : 100 }))
           }
         >
-          &lt; 100 Min
+          &lt; 100 {tr('Min', 'min')}
         </Chip>
         {PROVIDERS.map((p) => (
           <Chip
@@ -176,7 +177,7 @@ function RandomPicker({
         disabled={spinning || watchlistCount === 0}
         className="mt-4 w-full rounded-lg bg-accent py-3 font-semibold text-white disabled:opacity-50"
       >
-        {spinning ? '🎲 …' : '🎲 Würfeln'}
+        {spinning ? '🎲 …' : tr('🎲 Würfeln', '🎲 Roll the dice')}
       </button>
 
       {pick && (
@@ -195,7 +196,7 @@ function RandomPicker({
             <span className="font-semibold">{pick.title}</span>
             <span className="text-xs text-muted">
               {pick.metadata.year ?? ''} · {KIND_LABEL[pick.kind]}
-              {pick.metadata.runtimeMinutes ? ` · ${pick.metadata.runtimeMinutes} Min` : ''}
+              {pick.metadata.runtimeMinutes ? ` · ${pick.metadata.runtimeMinutes} ${tr('Min', 'min')}` : ''}
             </span>
           </div>
         </button>

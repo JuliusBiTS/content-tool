@@ -10,6 +10,7 @@ import {
   planSeasonFetch,
 } from './showLogic'
 import type { EpisodeMeta, Item, SeasonMeta, ShowCache } from './types'
+import { tr, getLang } from './i18n'
 
 const IMG = 'https://image.tmdb.org/t/p'
 const img = (path: string | null | undefined, size: string) =>
@@ -61,7 +62,7 @@ interface TmdbSeason {
 function pickLogo(show: TmdbShow): string | null {
   const logos = show.images?.logos ?? []
   const byLang = (l: string | null) => logos.find((x) => x.iso_639_1 === l)
-  const chosen = byLang('de') ?? byLang('en') ?? byLang(null) ?? logos[0]
+  const chosen = byLang(getLang()) ?? byLang('en') ?? byLang(null) ?? logos[0]
   return img(chosen?.file_path ?? null, 'w500')
 }
 
@@ -90,7 +91,7 @@ async function fetchShow(
     .filter((s) => s.season_number > 0)
     .map((s) => ({
       number: s.season_number,
-      name: s.name || `Staffel ${s.season_number}`,
+      name: s.name || tr(`Staffel ${s.season_number}`, `Season ${s.season_number}`),
       episodeCount: s.episode_count,
     }))
 

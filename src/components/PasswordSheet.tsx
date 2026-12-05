@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Sheet } from './Sheet'
 import { useToast } from './Toast'
 import { useAuth } from '../lib/auth'
+import { tr } from '../lib/i18n'
 
 const MIN_LENGTH = 8
 
@@ -24,18 +25,20 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (inFlight.current) return // a second submit would fail against the new password
-    if (next.length < MIN_LENGTH) return setError(`Mindestens ${MIN_LENGTH} Zeichen.`)
-    if (next !== repeat) return setError('Die neuen Passwörter stimmen nicht überein.')
-    if (next === current) return setError('Das neue Passwort muss sich vom alten unterscheiden.')
+    if (next.length < MIN_LENGTH) return setError(tr(`Mindestens ${MIN_LENGTH} Zeichen.`, `At least ${MIN_LENGTH} characters.`))
+    if (next !== repeat) return setError(tr('Die neuen Passwörter stimmen nicht überein.', 'The new passwords do not match.'))
+    if (next === current) {
+      return setError(tr('Das neue Passwort muss sich vom alten unterscheiden.', 'The new password must differ from the old one.'))
+    }
     inFlight.current = true
     setBusy(true)
     setError(null)
     try {
       await changePassword(current, next)
-      toast.show('Passwort geändert')
+      toast.show(tr('Passwort geändert', 'Password changed'))
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ändern fehlgeschlagen')
+      setError(err instanceof Error ? err.message : tr('Ändern fehlgeschlagen', 'Change failed'))
       inFlight.current = false
       setBusy(false)
     }
@@ -45,7 +48,7 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
     'w-full rounded-lg border border-border bg-surface-2 px-4 py-3 outline-none focus:border-accent'
 
   return (
-    <Sheet open title="Passwort ändern" onClose={onClose}>
+    <Sheet open title={tr('Passwort ändern', 'Change password')} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         {/* helps password managers file the new password under the right account */}
         <input type="email" autoComplete="username" value={session?.user.email ?? ''} readOnly hidden />
@@ -54,7 +57,7 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
           required
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
-          placeholder="Aktuelles Passwort"
+          placeholder={tr('Aktuelles Passwort', 'Current password')}
           autoComplete="current-password"
           className={field}
         />
@@ -64,7 +67,7 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
           minLength={MIN_LENGTH}
           value={next}
           onChange={(e) => setNext(e.target.value)}
-          placeholder={`Neues Passwort (mind. ${MIN_LENGTH} Zeichen)`}
+          placeholder={tr(`Neues Passwort (mind. ${MIN_LENGTH} Zeichen)`, `New password (min. ${MIN_LENGTH} characters)`)}
           autoComplete="new-password"
           className={field}
         />
@@ -74,7 +77,7 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
           minLength={MIN_LENGTH}
           value={repeat}
           onChange={(e) => setRepeat(e.target.value)}
-          placeholder="Neues Passwort wiederholen"
+          placeholder={tr('Neues Passwort wiederholen', 'Repeat new password')}
           autoComplete="new-password"
           className={field}
         />
@@ -84,7 +87,7 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
           disabled={busy}
           className="w-full rounded-lg bg-accent py-3 font-semibold text-white disabled:opacity-50"
         >
-          {busy ? '…' : 'Passwort speichern'}
+          {busy ? '…' : tr('Passwort speichern', 'Save password')}
         </button>
       </form>
     </Sheet>

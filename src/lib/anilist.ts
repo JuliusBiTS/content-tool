@@ -1,4 +1,5 @@
 import type { SearchResult, SeasonMeta } from './types'
+import { tr } from './i18n'
 
 const ENDPOINT = 'https://graphql.anilist.co'
 
@@ -32,7 +33,7 @@ interface AniListMedia {
 }
 
 function pickTitle(t: AniListMedia['title']): string {
-  return t.english || t.romaji || t.native || 'Unbenannt'
+  return t.english || t.romaji || t.native || tr('Unbenannt', 'Untitled')
 }
 
 function stripHtml(s: string | null): string | null {
@@ -68,7 +69,11 @@ async function search(
     poster_url: m.coverImage.large,
     overview:
       stripHtml(m.description) ??
-      (m.chapters ? `${m.chapters} Kapitel` : m.episodes ? `${m.episodes} Folgen` : null),
+      (m.chapters
+        ? tr(`${m.chapters} Kapitel`, `${m.chapters} chapters`)
+        : m.episodes
+          ? tr(`${m.episodes} Folgen`, `${m.episodes} episodes`)
+          : null),
   }))
 }
 
@@ -134,7 +139,7 @@ export async function getAniListDetail(id: string): Promise<AniListDetail> {
       .map((n) => n.name.full)
       .filter((x): x is string => !!x),
     seasons:
-      !isManga && units ? [{ number: 1, name: 'Staffel 1', episodeCount: units }] : [],
+      !isManga && units ? [{ number: 1, name: tr('Staffel 1', 'Season 1'), episodeCount: units }] : [],
   }
 }
 

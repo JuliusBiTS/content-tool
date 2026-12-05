@@ -1,6 +1,7 @@
 import { getMeta, setMeta } from './db'
 import { refreshAiringCache } from './airing'
 import { runSync } from './sync'
+import { tr } from './i18n'
 
 /**
  * One entry point for "make everything current": push/pull the user's data,
@@ -64,7 +65,7 @@ export function refreshAll(opts: RefreshOpts = {}): Promise<void> {
       await setMeta(META_KEY, String(at))
     } catch (e) {
       console.warn('[refresh] failed', e)
-      set({ error: e instanceof Error ? e.message : 'Aktualisierung fehlgeschlagen' })
+      set({ error: e instanceof Error ? e.message : tr('Aktualisierung fehlgeschlagen', 'Update failed') })
     } finally {
       set({ refreshing: false })
       inflight = null

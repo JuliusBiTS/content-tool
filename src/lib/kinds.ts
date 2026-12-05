@@ -1,4 +1,5 @@
 import type { MediaKind } from './types'
+import { tr } from './i18n'
 
 export const KIND_EMOJI: Record<MediaKind, string> = {
   series: '📺',
@@ -9,18 +10,18 @@ export const KIND_EMOJI: Record<MediaKind, string> = {
 }
 
 export const KIND_LABEL: Record<MediaKind, string> = {
-  series: 'Serie',
-  movie: 'Film',
+  series: tr('Serie', 'Series'),
+  movie: tr('Film', 'Movie'),
   anime: 'Anime',
-  book: 'Buch',
+  book: tr('Buch', 'Book'),
   manga: 'Manga',
 }
 
 export const KIND_LABEL_PLURAL: Record<MediaKind, string> = {
-  series: 'Serien',
-  movie: 'Filme',
+  series: tr('Serien', 'Series'),
+  movie: tr('Filme', 'Movies'),
   anime: 'Anime',
-  book: 'Bücher',
+  book: tr('Bücher', 'Books'),
   manga: 'Manga',
 }
 

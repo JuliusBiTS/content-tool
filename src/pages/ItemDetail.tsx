@@ -24,22 +24,23 @@ import { KIND_LABEL } from '../lib/kinds'
 import { nextRelease } from '../lib/releaseLogic'
 import { recapEpisodes, hasTime } from '../lib/showLogic'
 import type { ItemStatus } from '../lib/types'
+import { tr, locale } from '../lib/i18n'
 
 const STATUS_LABELS: Record<ItemStatus, string> = {
-  watching: 'Schaue',
-  planned: 'Geplant',
-  paused: 'Pausiert',
-  done: 'Fertig',
-  dropped: 'Abgebrochen',
+  watching: tr('Schaue', 'Watching'),
+  planned: tr('Geplant', 'Planned'),
+  paused: tr('Pausiert', 'Paused'),
+  done: tr('Fertig', 'Done'),
+  dropped: tr('Abgebrochen', 'Dropped'),
 }
 
 function relDays(iso: string | null): string | null {
   if (!iso) return null
   const d = Math.round((Date.parse(iso) - Date.now()) / 864e5)
-  if (d === 0) return 'heute'
-  if (d === 1) return 'morgen'
-  if (d > 1) return `in ${d} Tagen`
-  if (d === -1) return 'gestern'
+  if (d === 0) return tr('heute', 'today')
+  if (d === 1) return tr('morgen', 'tomorrow')
+  if (d > 1) return tr(`in ${d} Tagen`, `in ${d} days`)
+  if (d === -1) return tr('gestern', 'yesterday')
   return null
 }
 
@@ -68,13 +69,13 @@ export function ItemDetail() {
     }
   }, [item?.source, item?.source_id])
 
-  if (item === undefined) return <div className="p-8 text-center text-muted">Lädt…</div>
+  if (item === undefined) return <div className="p-8 text-center text-muted">{tr('Lädt…', 'Loading…')}</div>
   if (!item) {
     return (
       <div className="p-8 text-center text-muted">
-        Nicht gefunden.{' '}
+        {tr('Nicht gefunden.', 'Not found.')}{' '}
         <button className="text-accent" onClick={() => navigate('/')}>
-          Zur Startseite
+          {tr('Zur Startseite', 'Back to home')}
         </button>
       </div>
     )
@@ -117,7 +118,7 @@ export function ItemDetail() {
       const updated = await bumpProgress(item!)
       if (updated.status === 'done' && !wasDone) celebrate(accent ?? undefined)
       toast.show(positionLabel(updated), {
-        label: 'Rückgängig',
+        label: tr('Rückgängig', 'Undo'),
         run: () => void setPosition(updated, prev),
       })
     } finally {
@@ -161,9 +162,9 @@ export function ItemDetail() {
             )}
             <p className="mt-1.5 text-sm text-muted">
               {item.metadata.year ?? '—'} · {KIND_LABEL[item.kind]}
-              {show?.status === 'Ended' ? ' · abgeschlossen' : ''}
+              {show?.status === 'Ended' ? ` · ${tr('abgeschlossen', 'ended')}` : ''}
               {item.metadata.rewatches
-                ? ` · ${item.metadata.rewatches}× erneut`
+                ? ` · ${item.metadata.rewatches}× ${tr('erneut', 'again')}`
                 : ''}
             </p>
             {providers.length > 0 && (
@@ -205,7 +206,12 @@ export function ItemDetail() {
               className="flex-1 rounded-lg py-3 font-semibold text-white shadow-lg active:scale-[0.98]"
               style={{ background: 'var(--scene-accent)' }}
             >
-              ↻ {isEpisodic ? 'Neu schauen' : item.kind === 'book' || item.kind === 'manga' ? 'Neu lesen' : 'Erneut ansehen'}
+              ↻{' '}
+              {isEpisodic
+                ? tr('Neu schauen', 'Rewatch')
+                : item.kind === 'book' || item.kind === 'manga'
+                  ? tr('Neu lesen', 'Read again')
+                  : tr('Erneut ansehen', 'Watch again')}
             </button>
           ) : (
             <button
@@ -221,12 +227,12 @@ export function ItemDetail() {
             onClick={() => setQuickOpen(true)}
             className="rounded-lg border border-white/20 bg-black/30 px-4 py-3 font-medium backdrop-blur"
           >
-            Position
+            {tr('Position', 'Position')}
           </button>
           {isEpisodic && item.backdrop_url && (
             <button
               onClick={() => navigate(`/watch/${item.id}`)}
-              aria-label="Kino-Modus"
+              aria-label={tr('Kino-Modus', 'Cinema mode')}
               className="rounded-lg border border-white/20 bg-black/30 px-3 py-3 backdrop-blur"
             >
               ⛶
@@ -249,14 +255,14 @@ export function ItemDetail() {
               )}
               <div className="flex min-w-0 flex-col justify-center">
                 <span className="text-xs uppercase tracking-wide text-muted">
-                  {next.upcoming ? 'Als Nächstes' : 'Weiter'}
+                  {next.upcoming ? tr('Als Nächstes', 'Up next') : tr('Weiter', 'Continue')}
                 </span>
                 <span className="truncate font-medium">
                   S{next.season} E{next.number}
                   {next.name ? ` – ${next.name}` : ''}
                 </span>
                 <span className="text-xs text-muted">
-                  {next.runtime ? `${next.runtime} Min` : ''}
+                  {next.runtime ? `${next.runtime} ${tr('Min', 'min')}` : ''}
                   {next.upcoming && relDays(next.airDate)
                     ? `${next.runtime ? ' · ' : ''}${relDays(next.airDate)}`
                     : ''}
@@ -275,7 +281,7 @@ export function ItemDetail() {
 
           {isEpisodic && seasons.length > 0 && !item.metadata.absoluteNumbering && (
             <section className="mt-6">
-              <h2 className="mb-2 text-sm font-semibold text-muted">Staffeln</h2>
+              <h2 className="mb-2 text-sm font-semibold text-muted">{tr('Staffeln', 'Seasons')}</h2>
               <div className="space-y-4">
                 {seasonBlocks.map(({ season, start }) => (
                   <SeasonBlock
@@ -295,20 +301,20 @@ export function ItemDetail() {
           )}
 
           <section className="mt-6">
-            <h2 className="mb-2 text-sm font-semibold text-muted">Verlauf</h2>
+            <h2 className="mb-2 text-sm font-semibold text-muted">{tr('Verlauf', 'History')}</h2>
             <ul className="space-y-1.5 text-sm">
               {(events ?? []).slice(0, 40).map((e) => (
                 <li key={e.id} className="flex justify-between text-muted">
                   <span>{describeEvent(e.kind, e.from_position, e.to_position)}</span>
                   <span className="tabular-nums">
-                    {new Date(e.occurred_at).toLocaleDateString('de-DE', {
+                    {new Date(e.occurred_at).toLocaleDateString(locale(), {
                       day: '2-digit',
                       month: '2-digit',
                     })}
                   </span>
                 </li>
               ))}
-              {events && events.length === 0 && <li className="text-muted">Noch nichts.</li>}
+              {events && events.length === 0 && <li className="text-muted">{tr('Noch nichts.', 'Nothing yet.')}</li>}
             </ul>
           </section>
         </div>
@@ -333,15 +339,15 @@ export function ItemDetail() {
           </div>
 
           <div className="flex items-center justify-between rounded-card border border-border bg-surface p-4">
-            <span className="text-sm text-muted">Bewertung</span>
+            <span className="text-sm text-muted">{tr('Bewertung', 'Rating')}</span>
             <StarRating value={item.rating} onChange={(v) => void setRating(item, v)} />
           </div>
 
           {canToggleNumbering && (
             <label className="flex items-center justify-between rounded-card border border-border bg-surface p-4 text-sm">
               <span>
-                Absolute Nummerierung
-                <span className="block text-xs text-muted">„Folge 137" statt „S6 E12"</span>
+                {tr('Absolute Nummerierung', 'Absolute numbering')}
+                <span className="block text-xs text-muted">{tr('„Folge 137“ statt „S6 E12“', '“Episode 137” instead of “S6 E12”')}</span>
               </span>
               <input
                 type="checkbox"
@@ -354,14 +360,14 @@ export function ItemDetail() {
 
           <button
             onClick={async () => {
-              if (confirm('Wirklich entfernen?')) {
+              if (confirm(tr('Wirklich entfernen?', 'Really remove this title?'))) {
                 await softDelete(item)
                 navigate('/library')
               }
             }}
             className="w-full rounded-lg border border-danger/40 py-2.5 text-sm text-danger"
           >
-            Entfernen
+            {tr('Entfernen', 'Remove')}
           </button>
         </div>
       </div>
@@ -380,9 +386,9 @@ function ReleaseCard({
   rel: NonNullable<ReturnType<typeof nextRelease>>
 }) {
   const manga = item.kind === 'manga'
-  const unit = manga ? 'Kapitel' : 'Folge'
+  const unit = manga ? tr('Kapitel', 'Chapter') : tr('Folge', 'Episode')
   const when = rel.at
-    ? new Date(rel.at).toLocaleString('de-DE', {
+    ? new Date(rel.at).toLocaleString(locale(), {
         weekday: 'short',
         day: '2-digit',
         month: '2-digit',
@@ -393,7 +399,7 @@ function ReleaseCard({
   return (
     <div className="mb-6 rounded-card border border-border bg-surface p-3">
       <span className="text-xs uppercase tracking-wide text-muted">
-        {rel.upcoming ? 'Als Nächstes' : manga ? 'Zum Weiterlesen' : 'Jetzt verfügbar'}
+        {rel.upcoming ? tr('Als Nächstes', 'Up next') : manga ? tr('Zum Weiterlesen', 'Ready to read') : tr('Jetzt verfügbar', 'Available now')}
       </span>
       <div className="mt-0.5 font-medium">
         {unit} {rel.number}
@@ -402,7 +408,13 @@ function ReleaseCard({
       </div>
       {rel.behind > 0 && (
         <div className="text-xs text-muted">
-          Du bist {rel.behind} {manga ? 'Kapitel' : rel.behind === 1 ? 'Folge' : 'Folgen'} hinten.
+          {tr('Du bist', 'You are')} {rel.behind}{' '}
+          {manga
+            ? tr('Kapitel', rel.behind === 1 ? 'chapter' : 'chapters')
+            : rel.behind === 1
+              ? tr('Folge', 'episode')
+              : tr('Folgen', 'episodes')}{' '}
+          {tr('hinten.', 'behind.')}
         </div>
       )}
     </div>
@@ -424,7 +436,7 @@ function Recap({
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center justify-between px-3 py-2.5 text-left"
       >
-        <span className="text-sm font-medium">Was bisher geschah</span>
+        <span className="text-sm font-medium">{tr('Was bisher geschah', 'Previously on')}</span>
         <span className="text-xs text-muted">{open ? '▴' : '▾'}</span>
       </button>
       {open && (
@@ -472,7 +484,7 @@ function SeasonBlock({
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-sm font-medium">{seasonName}</span>
         <button className="text-xs text-[var(--scene-accent)]" onClick={() => onSet(start + count)}>
-          Staffel fertig
+          {tr('Staffel fertig', 'Mark season done')}
         </button>
       </div>
 
@@ -509,7 +521,7 @@ function SeasonBlock({
                   </span>
                 </div>
                 <span className="min-w-0 flex-1 truncate text-xs">
-                  {hidden ? `Folge ${ep}` : (meta?.name ?? `Folge ${ep}`)}
+                  {hidden ? tr(`Folge ${ep}`, `Episode ${ep}`) : (meta?.name ?? tr(`Folge ${ep}`, `Episode ${ep}`))}
                 </span>
                 {hidden ? (
                   <span
@@ -557,17 +569,17 @@ function SeasonBlock({
 function describeEvent(kind: string, from: number | null, to: number | null): string {
   switch (kind) {
     case 'add':
-      return 'Hinzugefügt'
+      return tr('Hinzugefügt', 'Added')
     case 'status':
-      return 'Status geändert'
+      return tr('Status geändert', 'Status changed')
     case 'rating':
-      return to ? `Bewertet: ${(to / 2).toFixed(1)}★` : 'Bewertung entfernt'
+      return to ? tr(`Bewertet: ${(to / 2).toFixed(1)}★`, `Rated: ${(to / 2).toFixed(1)}★`) : tr('Bewertung entfernt', 'Rating removed')
     case 'progress':
-      return `Fortschritt ${from ?? 0} → ${to ?? 0}`
+      return tr(`Fortschritt ${from ?? 0} → ${to ?? 0}`, `Progress ${from ?? 0} → ${to ?? 0}`)
     case 'rewatch':
-      return 'Neuer Durchlauf gestartet'
+      return tr('Neuer Durchlauf gestartet', 'Started over')
     case 'note':
-      return 'Notiz'
+      return tr('Notiz', 'Note')
     default:
       return kind
   }

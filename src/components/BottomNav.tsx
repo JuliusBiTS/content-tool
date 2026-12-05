@@ -1,14 +1,15 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import clsx from 'clsx'
 import { useUnseenAired } from '../hooks/useAiring'
+import { tr } from '../lib/i18n'
 
 const left = [
-  { to: '/', label: 'Weiter', icon: '▶' },
-  { to: '/upcoming', label: 'Diese Woche', icon: '📅' },
+  { to: '/', label: tr('Weiter', 'Continue'), icon: '▶' },
+  { to: '/upcoming', label: tr('Diese Woche', 'This week'), icon: '📅' },
 ]
 const right = [
-  { to: '/library', label: 'Bibliothek', icon: '▦', alsoActive: ['/history'] },
-  { to: '/profile', label: 'Profil', icon: '☰' },
+  { to: '/library', label: tr('Bibliothek', 'Library'), icon: '▦', alsoActive: ['/history'] },
+  { to: '/profile', label: tr('Profil', 'Profile'), icon: '☰' },
 ]
 
 export function BottomNav({ onAdd }: { onAdd: () => void }) {
@@ -27,7 +28,7 @@ export function BottomNav({ onAdd }: { onAdd: () => void }) {
         <div className="flex justify-center">
           <button
             onClick={onAdd}
-            aria-label="Hinzufügen"
+            aria-label={tr('Hinzufügen', 'Add')}
             className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-accent text-2xl text-white shadow-lg shadow-accent/30 active:scale-95"
           >
             +

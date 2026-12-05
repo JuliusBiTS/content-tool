@@ -2,6 +2,7 @@ import { db, getMeta, setMeta } from './db'
 import { unsubscribeDevice } from './push'
 import { hasSupabaseConfig, supabase } from './supabase'
 import type { EpisodeNote, Item, ProgressEvent } from './types'
+import { tr } from './i18n'
 
 let timer: ReturnType<typeof setTimeout> | null = null
 let running = false
@@ -80,7 +81,7 @@ export async function runSync(): Promise<void> {
     await setMeta('sync:lastAt', at)
   } catch (e) {
     console.warn('[sync] failed', e)
-    const msg = e instanceof Error ? e.message : 'Sync fehlgeschlagen'
+    const msg = e instanceof Error ? e.message : tr('Sync fehlgeschlagen', 'Sync failed')
     state = { ...state, error: msg }
   } finally {
     running = false

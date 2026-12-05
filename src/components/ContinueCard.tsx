@@ -8,6 +8,7 @@ import { nextActionLabel, positionLabel, progressFraction } from '../lib/progres
 import { useNextEpisode, usePosterAccent } from '../hooks/useShow'
 import { useToast } from './Toast'
 import type { Item } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 export function ContinueCard({ item, fresh = false }: { item: Item; fresh?: boolean }) {
   const navigate = useNavigate()
@@ -37,7 +38,7 @@ export function ContinueCard({ item, fresh = false }: { item: Item; fresh?: bool
       const updated = await bumpProgress(item)
       setPopKey((k) => k + 1)
       toast.show(`${item.title}: ${positionLabel(updated)}`, {
-        label: 'Rückgängig',
+        label: tr('Rückgängig', 'Undo'),
         run: () => void setPosition(updated, prev),
       })
     } finally {
@@ -66,7 +67,7 @@ export function ContinueCard({ item, fresh = false }: { item: Item; fresh?: bool
                 className="shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white"
                 style={{ background: 'var(--scene-accent)' }}
               >
-                Neu
+                {tr('Neu', 'New')}
               </span>
             )}
           </div>
@@ -103,7 +104,7 @@ export function ContinueCard({ item, fresh = false }: { item: Item; fresh?: bool
                 e.stopPropagation()
                 setQuickOpen(true)
               }}
-              aria-label="Genaue Position setzen"
+              aria-label={tr('Genaue Position setzen', 'Set exact position')}
               className="rounded-lg border border-border px-3 py-2.5 text-sm text-muted active:scale-[0.97]"
             >
               ⋯

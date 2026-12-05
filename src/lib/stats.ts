@@ -1,4 +1,5 @@
 import type { Item, MediaKind, ProgressEvent } from './types'
+import { tr, locale } from './i18n'
 
 const DEFAULT_RUNTIME: Partial<Record<MediaKind, number>> = {
   series: 45,
@@ -27,7 +28,15 @@ export interface Insights {
   calibration: { delta: number; sample: number } | null
 }
 
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+const WEEKDAYS = [
+  tr('So', 'Sun'),
+  tr('Mo', 'Mon'),
+  tr('Di', 'Tue'),
+  tr('Mi', 'Wed'),
+  tr('Do', 'Thu'),
+  tr('Fr', 'Fri'),
+  tr('Sa', 'Sat'),
+]
 
 export function computeInsights(items: Item[], events: ProgressEvent[]): Insights {
   const byId = new Map(items.map((i) => [i.id, i]))
@@ -88,7 +97,7 @@ export function computeInsights(items: Item[], events: ProgressEvent[]): Insight
     d.setMonth(d.getMonth() - i)
     const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
     monthly.push({
-      label: d.toLocaleDateString('de-DE', { month: 'short' }),
+      label: d.toLocaleDateString(locale(), { month: 'short' }),
       minutes: Math.round(monthMin.get(mk) ?? 0),
     })
   }
@@ -155,8 +164,8 @@ export function computeInsights(items: Item[], events: ProgressEvent[]): Insight
 }
 
 export function formatHours(minutes: number): string {
-  if (minutes < 60) return `${minutes} Min`
+  if (minutes < 60) return tr(`${minutes} Min`, `${minutes} min`)
   const h = minutes / 60
-  if (h < 100) return `${h.toFixed(h < 10 ? 1 : 0)} Std`
-  return `${Math.round(h)} Std`
+  const n = h < 100 ? h.toFixed(h < 10 ? 1 : 0) : String(Math.round(h))
+  return tr(`${n} Std`, `${n} h`)
 }

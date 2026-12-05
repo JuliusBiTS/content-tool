@@ -1,3 +1,4 @@
+import { tr } from '../lib/i18n'
 interface Props {
   /** rating in half-star units: 1..10 (or null for unrated) */
   value: number | null
@@ -30,13 +31,13 @@ export function StarRating({ value, onChange, stars = 5, size = 'md' }: Props) {
               </span>
               <button
                 type="button"
-                aria-label={`${n - 0.5} Sterne`}
+                aria-label={tr(`${n - 0.5} Sterne`, `${n - 0.5} stars`)}
                 onClick={() => pick(2 * n - 1)}
                 className="absolute inset-y-0 left-0 w-1/2"
               />
               <button
                 type="button"
-                aria-label={`${n} Sterne`}
+                aria-label={tr(`${n} Sterne`, `${n} stars`)}
                 onClick={() => pick(2 * n)}
                 className="absolute inset-y-0 right-0 w-1/2"
               />

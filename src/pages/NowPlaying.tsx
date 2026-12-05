@@ -8,6 +8,7 @@ import { useNextEpisode, usePosterAccent } from '../hooks/useShow'
 import { bumpProgress, setPosition } from '../lib/repo'
 import { bumpFx } from '../lib/fx'
 import { nextActionLabel, positionLabel } from '../lib/progress'
+import { tr } from '../lib/i18n'
 
 export function NowPlaying() {
   const { id } = useParams()
@@ -30,7 +31,7 @@ export function NowPlaying() {
     try {
       const updated = await bumpProgress(item!)
       toast.show(positionLabel(updated), {
-        label: 'Rückgängig',
+        label: tr('Rückgängig', 'Undo'),
         run: () => void setPosition(updated, prev),
       })
       navigate(`/item/${item!.id}`, { replace: true })
@@ -72,7 +73,7 @@ export function NowPlaying() {
           className="mt-8 rounded-full px-10 py-4 text-lg font-semibold text-white shadow-2xl active:scale-95 disabled:opacity-50"
           style={{ background: 'var(--scene-accent)' }}
         >
-          ▶ Los
+          ▶ {tr('Los', 'Play')}
         </button>
       </div>
     </Stage>

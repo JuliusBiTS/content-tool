@@ -1,4 +1,5 @@
 import type { Item, ReleaseCache, ReleaseEntry } from './types'
+import { tr } from './i18n'
 
 /** Daily automatic re-check; the manual refresh button forces it any time. */
 export const RELEASE_LIVE_FRESH_MS = 24 * 60 * 60 * 1000
@@ -130,7 +131,7 @@ export function planReleaseItemUpdate(item: Item, c: ReleaseCache): Partial<Item
   if (c.total != null && c.status === 'finished' && item.total_units == null) {
     patch.total_units = c.total
     if (item.kind === 'anime' && !(meta.seasons?.length)) {
-      meta.seasons = [{ number: 1, name: 'Staffel 1', episodeCount: c.total }]
+      meta.seasons = [{ number: 1, name: tr('Staffel 1', 'Season 1'), episodeCount: c.total }]
       changed = true
     }
   }

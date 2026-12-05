@@ -20,7 +20,8 @@ npm run icons    # regenerate PWA icons
 - Every progress/status/rating/rewatch mutation also appends a row to `events` (append-only; stats + sync depend on it).
 - Positions are stored **absolute** (`current_position` = episodes / minutes / pages / chapters). Season↔episode math in `src/lib/progress.ts`.
 - Media kinds: `series | movie | anime | manga | book`. Labels/emoji in `src/lib/kinds.ts`.
-- UI is German. Dark theme only. Design tokens + cinema layer (grain, stage, ken-burns) in `src/index.css`.
+- UI is bilingual (English default for new accounts, German for accounts from before 2026-12-01). Write every user-facing text as `tr('Deutsch', 'English')` (`src/lib/i18n.ts`); `i18n.test.ts` fails otherwise. Dates use `locale()`. Switching stores the choice in `user_metadata.lang` and reloads (`src/lib/language.ts`); the cut-off date is mirrored in `notify-airing`, and `tmdb-search` takes `lang`.
+- Dark theme only. Design tokens + cinema layer (grain, stage, ken-burns) in `src/index.css`.
 - Per-item accent colour is sampled from the poster (`src/lib/palette.ts`) → CSS var `--scene-accent`.
 
 ## Caches (Dexie, never synced)

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tr } from '../lib/i18n'
 
 interface BIPEvent extends Event {
   prompt: () => Promise<void>
@@ -37,7 +38,7 @@ export function InstallHint() {
 
   return (
     <div className="fixed inset-x-0 bottom-24 z-40 mx-auto flex max-w-lg items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3 text-sm shadow-lg lg:bottom-6">
-      <span className="flex-1">MediaLog zur Startseite hinzufügen?</span>
+      <span className="flex-1">{tr('MediaLog zur Startseite hinzufügen?', 'Add MediaLog to your home screen?')}</span>
       <button
         onClick={async () => {
           await evt.prompt()
@@ -45,9 +46,9 @@ export function InstallHint() {
         }}
         className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-white"
       >
-        Hinzufügen
+        {tr('Hinzufügen', 'Add')}
       </button>
-      <button onClick={dismiss} className="text-muted" aria-label="Schließen">
+      <button onClick={dismiss} className="text-muted" aria-label={tr('Schließen', 'Close')}>
         ✕
       </button>
     </div>

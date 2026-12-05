@@ -1,4 +1,8 @@
 import 'fake-indexeddb/auto'
+import { storeLang } from '../lib/i18n'
+
+// the existing expectations are written in German; tests for English switch explicitly
+storeLang('de')
 
 // jsdom-free: provide the tiny bits our libs touch
 if (!('crypto' in globalThis)) {

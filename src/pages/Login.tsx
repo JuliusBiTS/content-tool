@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useAuth } from '../lib/auth'
+import { tr } from '../lib/i18n'
 
 type Mode = 'in' | 'forgot'
 
@@ -22,16 +24,16 @@ export function Login() {
         await signIn(email, password)
       } else {
         await sendPasswordReset(email)
-        setMsg('Falls es ein Konto gibt, ist eine E-Mail mit Link unterwegs.')
+        setMsg(tr('Falls es ein Konto gibt, ist eine E-Mail mit Link unterwegs.', 'If the account exists, an e-mail with a link is on its way.'))
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Fehler')
+      setErr(e instanceof Error ? e.message : tr('Fehler', 'Error'))
     } finally {
       setBusy(false)
     }
   }
 
-  const title = mode === 'in' ? 'Anmelden' : 'Link senden'
+  const title = mode === 'in' ? tr('Anmelden', 'Sign in') : tr('Link senden', 'Send link')
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-12">
@@ -41,7 +43,7 @@ export function Login() {
         </div>
         <h1 className="text-2xl font-bold">MediaLog</h1>
         <p className="mt-1 text-sm text-muted">
-          Serien, Filme, Anime &amp; Bücher — Fortschritt in einem Tap.
+          {tr('Serien, Filme, Anime & Bücher — Fortschritt in einem Tap.', 'Series, movies, anime & books — track progress in one tap.')}
         </p>
       </div>
 
@@ -51,7 +53,7 @@ export function Login() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="E-Mail"
+          placeholder={tr('E-Mail', 'E-mail')}
           autoComplete="email"
           className="w-full rounded-lg border border-border bg-surface-2 px-4 py-3 outline-none focus:border-accent"
         />
@@ -62,7 +64,7 @@ export function Login() {
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Passwort"
+            placeholder={tr('Passwort', 'Password')}
             autoComplete="current-password"
             className="w-full rounded-lg border border-border bg-surface-2 px-4 py-3 outline-none focus:border-accent"
           />
@@ -83,20 +85,24 @@ export function Login() {
       <div className="mt-4 flex flex-col items-center gap-2 text-sm text-muted">
         {mode === 'in' && (
           <>
-            <button onClick={() => switchMode('forgot')}>Passwort vergessen?</button>
+            <button onClick={() => switchMode('forgot')}>{tr('Passwort vergessen?', 'Forgot your password?')}</button>
             <p className="mt-2 text-center text-xs">
-              Noch kein Konto? Zugänge werden vom Betreiber angelegt.
+              {tr('Noch kein Konto? Zugänge werden vom Betreiber angelegt.', 'No account yet? Accounts are created by the owner of this site.')}
             </p>
           </>
         )}
         {mode === 'forgot' && (
           <>
             <p className="text-center text-xs">
-              Kommt keine Mail an? Dann kann dir der Betreiber ein neues Passwort setzen.
+              {tr('Kommt keine Mail an? Dann kann dir der Betreiber ein neues Passwort setzen.', 'No e-mail arriving? The owner of this site can set a new password for you.')}
             </p>
-            <button onClick={() => switchMode('in')}>Zurück zur Anmeldung</button>
+            <button onClick={() => switchMode('in')}>{tr('Zurück zur Anmeldung', 'Back to sign in')}</button>
           </>
         )}
+      </div>
+
+      <div className="mt-8 flex justify-center">
+        <LanguageSwitch signedIn={false} />
       </div>
     </div>
   )

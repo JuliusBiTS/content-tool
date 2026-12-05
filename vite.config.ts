@@ -14,8 +14,9 @@ export default defineConfig({
       manifest: {
         name: 'MediaLog',
         short_name: 'MediaLog',
-        description: 'Schnell Fortschritt in Serien, Filmen, Anime und Büchern tracken.',
-        lang: 'de',
+        // the manifest is static, so it uses the default language
+        description: 'Track your progress in series, movies, anime and books.',
+        lang: 'en',
         theme_color: '#0b0b0f',
         background_color: '#0b0b0f',
         display: 'standalone',
@@ -28,18 +29,18 @@ export default defineConfig({
         },
         shortcuts: [
           {
-            name: 'Nächste Folge loggen',
-            short_name: '+1 Folge',
+            name: 'Log next episode',
+            short_name: '+1 episode',
             url: '/quicklog',
             icons: [{ src: 'pwa-192.png', sizes: '192x192' }],
           },
           {
-            name: 'Diese Woche',
+            name: 'This week',
             url: '/upcoming',
             icons: [{ src: 'pwa-192.png', sizes: '192x192' }],
           },
           {
-            name: 'Hinzufügen',
+            name: 'Add',
             url: '/add',
             icons: [{ src: 'pwa-192.png', sizes: '192x192' }],
           },

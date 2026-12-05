@@ -6,20 +6,21 @@ import { runSearch, type SearchScope } from '../lib/search'
 import { addFromSearch, addManual } from '../lib/repo'
 import { KIND_LABEL } from '../lib/kinds'
 import type { ItemStatus, MediaKind, SearchResult } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 const SCOPES: { key: SearchScope; label: string }[] = [
-  { key: 'all', label: 'Alle' },
-  { key: 'series', label: 'Serien' },
-  { key: 'movie', label: 'Filme' },
+  { key: 'all', label: tr('Alle', 'All') },
+  { key: 'series', label: tr('Serien', 'Series') },
+  { key: 'movie', label: tr('Filme', 'Movies') },
   { key: 'anime', label: 'Anime' },
   { key: 'manga', label: 'Manga' },
-  { key: 'book', label: 'Bücher' },
+  { key: 'book', label: tr('Bücher', 'Books') },
 ]
 
 const ADD_STATUS: { key: ItemStatus; label: string }[] = [
-  { key: 'watching', label: 'Schaue jetzt' },
-  { key: 'planned', label: 'Geplant' },
-  { key: 'done', label: 'Schon fertig' },
+  { key: 'watching', label: tr('Schaue jetzt', 'Watching now') },
+  { key: 'planned', label: tr('Geplant', 'Planned') },
+  { key: 'done', label: tr('Schon fertig', 'Already finished') },
 ]
 
 const SOURCE_BADGE: Record<string, string> = {
@@ -27,7 +28,7 @@ const SOURCE_BADGE: Record<string, string> = {
   anilist: 'AniList',
   openlibrary: 'Books',
   googlebooks: 'Books',
-  manual: 'Manuell',
+  manual: tr('Manuell', 'Manual'),
 }
 
 export function AddSheet({
@@ -104,13 +105,13 @@ export function AddSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Hinzufügen" tall>
+    <Sheet open={open} onClose={onClose} title={tr('Hinzufügen', 'Add')} tall>
       <div className="sticky top-0 -mx-5 bg-surface px-5 pb-3">
         <input
           ref={inputRef}
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Titel suchen…"
+          placeholder={tr('Titel suchen…', 'Search titles…')}
           className="w-full rounded-lg border border-border bg-surface-2 px-4 py-3 text-base outline-none focus:border-accent"
         />
         <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
@@ -131,16 +132,16 @@ export function AddSheet({
         </div>
       </div>
 
-      {loading && <p className="py-6 text-center text-sm text-muted">Suche…</p>}
+      {loading && <p className="py-6 text-center text-sm text-muted">{tr('Suche…', 'Searching…')}</p>}
 
       {!loading && q.trim().length >= 2 && results.length === 0 && (
         <div className="py-6 text-center text-sm text-muted">
-          <p>Nichts gefunden.</p>
+          <p>{tr('Nichts gefunden.', 'Nothing found.')}</p>
           <button
             onClick={() => void addManualEntry('watching')}
             className="mt-3 rounded-lg border border-border px-4 py-2 text-text"
           >
-            „{q.trim()}" manuell anlegen
+            {tr(`„${q.trim()}“ manuell anlegen`, `Add “${q.trim()}” manually`)}
           </button>
         </div>
       )}

@@ -1,4 +1,5 @@
 import type { SearchResult } from './types'
+import { tr } from './i18n'
 
 // Google Books works without an API key (lower quota, fine for personal use).
 const ENDPOINT = 'https://www.googleapis.com/books/v1/volumes'
@@ -37,7 +38,7 @@ export async function searchBooks(query: string): Promise<SearchResult[]> {
       title: info.authors?.length ? `${info.title} — ${info.authors[0]}` : info.title,
       year: info.publishedDate ? Number(info.publishedDate.slice(0, 4)) || null : null,
       poster_url: cover(v),
-      overview: info.pageCount ? `${info.pageCount} Seiten` : (info.description ?? null),
+      overview: info.pageCount ? tr(`${info.pageCount} Seiten`, `${info.pageCount} pages`) : (info.description ?? null),
     }
   })
 }

@@ -3,17 +3,28 @@ export const fake = {
   subs: [] as Record<string, unknown>[],
   items: [] as Record<string, unknown>[],
   deleted: [] as unknown[],
+  /** accounts by id; unknown ids count as old (German) accounts */
+  users: {} as Record<string, { user_metadata?: { lang?: string }; created_at?: string }>,
   updates: [] as { payload: Record<string, unknown>; filters: unknown[] }[],
   reset() {
     this.subs = []
     this.items = []
     this.deleted = []
+    this.users = {}
     this.updates = []
   },
 }
 
 export function createClient() {
   return {
+    auth: {
+      admin: {
+        getUserById: async (id: string) => ({
+          data: { user: fake.users[id] ?? { created_at: '2026-08-01T00:00:00Z' } },
+          error: null,
+        }),
+      },
+    },
     from(table: string) {
       let op: 'select' | 'delete' | 'update' = 'select'
       let payload: Record<string, unknown> = {}

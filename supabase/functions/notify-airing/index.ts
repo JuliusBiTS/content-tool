@@ -17,6 +17,9 @@ const ANILIST = 'https://graphql.anilist.co'
 const MANGADEX = 'https://api.mangadex.org'
 
 const TZ = 'Europe/Berlin'
+/** Accounts older than the English version keep German (mirrors src/lib/language.ts). */
+const GERMAN_ACCOUNTS_BEFORE = '2026-12-01T00:00:00Z'
+const TMDB_LANGUAGE = { de: 'de-DE', en: 'en-US' } as const
 const QUIET_FROM = 22
 const QUIET_TO = 7
 const DEFAULT_LOOKBACK_MS = 26 * 3600e3
@@ -46,6 +49,16 @@ interface ItemRow {
   current_position: number
   metadata: { seasons?: SeasonMeta[]; mangadexId?: string } | null
   deleted_at?: string | null
+}
+
+export type Lang = 'de' | 'en'
+
+/** The account's chosen language, with the same default as the app. */
+export function langOf(user: { user_metadata?: { lang?: unknown }; created_at?: string } | null | undefined): Lang {
+  const chosen = user?.user_metadata?.lang
+  if (chosen === 'de' || chosen === 'en') return chosen
+  const created = Date.parse(user?.created_at ?? '')
+  return Number.isFinite(created) && created < Date.parse(GERMAN_ACCOUNTS_BEFORE) ? 'de' : 'en'
 }
 
 interface Hit {
@@ -111,17 +124,19 @@ export function sinceFor(lastNotified: (string | null)[], now: number): number {
 }
 
 /** One push per release, or a single summary after a long gap. */
-export function buildPushes(hits: Hit[]): { title: string; body: string; tag: string }[] {
+export function buildPushes(hits: Hit[], lang: Lang = 'de'): { title: string; body: string; tag: string }[] {
   const sorted = [...hits].sort((a, b) => a.at - b.at)
   if (sorted.length <= DIGEST_ABOVE) {
     return sorted.map((h) => ({ title: h.title, body: h.body, tag: h.tag }))
   }
   const titles = [...new Set([...sorted].reverse().map((h) => h.title))]
-  const more = titles.length > 3 ? ` und ${titles.length - 3} weitere` : ''
+  const rest = titles.length - 3
+  const more = rest > 0 ? (lang === 'de' ? ` und ${rest} weitere` : ` and ${rest} more`) : ''
+  const heading = lang === 'de' ? 'Neuerscheinungen' : 'new releases'
   return [
     {
       title: 'MediaLog',
-      body: `${sorted.length} Neuerscheinungen: ${titles.slice(0, 3).join(', ')}${more}`,
+      body: `${sorted.length} ${heading}: ${titles.slice(0, 3).join(', ')}${more}`,
       tag: 'digest',
     },
   ]
@@ -251,11 +266,24 @@ export async function handle(req: Request): Promise<Response> {
   const isManga = (i: ItemRow) =>
     i.kind === 'manga' && live(i) && /^[A-Za-z0-9-]{1,64}$/.test(String(i.metadata?.mangadexId ?? ''))
 
+  const langs = new Map<string, Lang>()
+  await eachLimited(subsByUser.keys(), async (uid) => {
+    try {
+      const { data } = await supabase.auth.admin.getUserById(uid)
+      langs.set(uid, langOf(data?.user))
+    } catch (e) {
+      console.warn('user lookup failed', uid, e)
+    }
+  })
+  const langFor = (uid: string): Lang => langs.get(uid) ?? 'en'
+  const showKey = (i: ItemRow) => `${langFor(i.user_id)}:${i.source_id!.slice(3)}`
+
   // ---- fetch each medium once, however many users follow it
   const tvShows = new Map<string, any>()
-  await eachLimited(new Set(items.filter(isTv).map((i) => i.source_id!.slice(3))), async (id) => {
+  await eachLimited(new Set(items.filter(isTv).map(showKey)), async (key) => {
+    const [lang, id] = key.split(':') as [Lang, string]
     try {
-      tvShows.set(id, await tmdb(`/tv/${id}?language=de-DE`))
+      tvShows.set(key, await tmdb(`/tv/${id}?language=${TMDB_LANGUAGE[lang]}`))
     } catch (e) {
       console.warn('tmdb failed', id, e)
     }
@@ -288,14 +316,17 @@ export async function handle(req: Request): Promise<Response> {
     list.push(hit)
     hitsByUser.set(uid, list)
   }
-  const behind = (n: number, pos: number) => (n - pos > 1 ? ` · ${n - pos} offen` : '')
+  const behind = (n: number, pos: number, lang: Lang) =>
+    n - pos > 1 ? ` · ${n - pos} ${lang === 'de' ? 'offen' : 'to catch up'}` : ''
 
   const check = (item: ItemRow) => {
     const from = since.get(item.user_id)!
     const pos = item.current_position
+    const lang = langFor(item.user_id)
+    const say = (de: string, en: string) => (lang === 'de' ? de : en)
 
     if (isTv(item)) {
-      const show = tvShows.get(item.source_id!.slice(3))
+      const show = tvShows.get(showKey(item))
       const last = show?.last_episode_to_air
       if (!last?.air_date) return
       const at = Date.parse(last.air_date + TMDB_AVAILABLE_AT)
@@ -313,8 +344,8 @@ export async function handle(req: Request): Promise<Response> {
         body:
           `S${last.season_number} E${last.episode_number}` +
           (last.name ? ` – ${last.name}` : '') +
-          ' ist da.' +
-          (abs != null ? behind(abs, pos) : ''),
+          say(' ist da.', ' is out.') +
+          (abs != null ? behind(abs, pos, lang) : ''),
       })
     } else if (isAnime(item)) {
       const hit = (animeSchedules.get(Number(item.source_id)) ?? [])
@@ -325,7 +356,7 @@ export async function handle(req: Request): Promise<Response> {
         title: item.title,
         tag: `ep-${item.id}`,
         at: hit.airingAt * 1000,
-        body: `Folge ${hit.episode} ist da.${behind(hit.episode, pos)}`,
+        body: say(`Folge ${hit.episode} ist da.`, `Episode ${hit.episode} is out.`) + behind(hit.episode, pos, lang),
       })
     } else if (isManga(item)) {
       const hit = (chapters.get(item.metadata!.mangadexId!) ?? [])
@@ -336,7 +367,7 @@ export async function handle(req: Request): Promise<Response> {
         title: item.title,
         tag: `ch-${item.id}`,
         at: hit.at,
-        body: `Kapitel ${hit.number} ist erschienen.${behind(hit.number, pos)}`,
+        body: say(`Kapitel ${hit.number} ist erschienen.`, `Chapter ${hit.number} is out.`) + behind(hit.number, pos, lang),
       })
     }
   }
@@ -353,7 +384,7 @@ export async function handle(req: Request): Promise<Response> {
   const nowIso = new Date(now).toISOString()
   let sent = 0
   for (const [uid, list] of subsByUser) {
-    for (const push of buildPushes(hitsByUser.get(uid) ?? [])) {
+    for (const push of buildPushes(hitsByUser.get(uid) ?? [], langFor(uid))) {
       for (const s of list as any[]) {
         try {
           await webpush.sendNotification(

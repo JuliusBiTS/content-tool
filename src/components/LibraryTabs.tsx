@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import clsx from 'clsx'
+import { tr } from '../lib/i18n'
 
 /**
  * Bibliothek ⇄ Verlauf switch for small screens, where the bottom bar has no
@@ -23,8 +24,8 @@ export function LibraryTabs() {
 
   return (
     <div className="mb-4 flex gap-1 rounded-lg border border-border bg-surface p-1 lg:hidden">
-      {tab('/library', 'Bibliothek')}
-      {tab('/history', 'Verlauf')}
+      {tab('/library', tr('Bibliothek', 'Library'))}
+      {tab('/history', tr('Verlauf', 'History'))}
     </div>
   )
 }

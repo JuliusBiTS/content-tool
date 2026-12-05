@@ -8,6 +8,7 @@ import { bumpFx } from '../lib/fx'
 import { positionLabel, progressFraction, nextActionLabel } from '../lib/progress'
 import { useNextEpisode, usePosterAccent } from '../hooks/useShow'
 import type { Item } from '../lib/types'
+import { tr } from '../lib/i18n'
 
 export function HomeHero({ item, fresh = false }: { item: Item; fresh?: boolean }) {
   const navigate = useNavigate()
@@ -33,7 +34,7 @@ export function HomeHero({ item, fresh = false }: { item: Item; fresh?: boolean 
     try {
       const updated = await bumpProgress(item)
       toast.show(`${item.title}: ${positionLabel(updated)}`, {
-        label: 'Rückgängig',
+        label: tr('Rückgängig', 'Undo'),
         run: () => void setPosition(updated, prev),
       })
     } finally {
@@ -50,13 +51,13 @@ export function HomeHero({ item, fresh = false }: { item: Item; fresh?: boolean 
     >
       <div onClick={() => navigate(`/item/${item.id}`, { viewTransition: true })}>
         <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-white/70">
-          Weiterschauen
+          {tr('Weiterschauen', 'Continue watching')}
           {fresh && (
             <span
               className="rounded-full px-2 py-0.5 text-[10px] tracking-normal text-white"
               style={{ background: 'var(--scene-accent)' }}
             >
-              Neu
+              {tr('Neu', 'New')}
             </span>
           )}
         </span>
