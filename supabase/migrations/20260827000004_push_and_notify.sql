@@ -47,7 +47,10 @@ select cron.schedule(
       'Authorization', 'Bearer <ANON_KEY>',
       'x-cron-secret', '<CRON_SECRET>'
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    -- the run asks TMDB / AniList / MangaDex about every followed title;
+    -- pg_net's default of 5 s is too short to ever see the answer
+    timeout_milliseconds := 120000
   );
   $$
 );
