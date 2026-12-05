@@ -5,6 +5,9 @@ export function authMessage(e: { code?: string; message?: string; status?: numbe
   if (e.code === 'invalid_credentials' || text.includes('invalid login credentials')) {
     return tr('E-Mail oder Passwort stimmt nicht.', 'Wrong email or password.')
   }
+  if (e.code === 'email_not_confirmed' || text.includes('email not confirmed')) {
+    return tr('Dieses Konto ist noch nicht freigeschaltet. Bitte beim Betreiber melden.', 'This account is not activated yet. Please contact the owner of this site.')
+  }
   if (e.status === 429 || e.code?.includes('rate_limit') || text.includes('rate limit')) {
     return tr('Zu viele Versuche. Bitte kurz warten und noch einmal probieren.', 'Too many attempts. Please wait a moment and try again.')
   }
