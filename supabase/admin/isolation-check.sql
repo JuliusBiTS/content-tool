@@ -13,6 +13,8 @@ declare
   b uuid := gen_random_uuid();
   item_a uuid := gen_random_uuid();
   item_b uuid := gen_random_uuid();
+  list_a uuid := gen_random_uuid();
+  code uuid;
   names text[] := '{}';
   oks boolean[] := '{}';
   n int;
@@ -93,12 +95,50 @@ begin
     exception when others then blocked := true; end;
     names := names || 'B kann eigene Einträge normal anlegen'::text; oks := oks || (not blocked);
 
+    -- ---- shared lists (migration 7): A makes one and invites B
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', a::text, true);
+    insert into public.lists (id, owner_id, name) values (list_a, a, 'Zusammen');
+    insert into public.list_entries (list_id, added_by, kind, title, source, position)
+      values (list_a, a, 'movie', 'Film', 'manual', 1);
+
+    perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', b::text, true);
+    select (select count(*) from public.lists) + (select count(*) from public.list_entries) into n;
+    names := names || 'B sieht ohne Einladung keine Liste'::text; oks := oks || (n = 0);
+    blocked := false;
+    begin
+      insert into public.list_entries (list_id, added_by, kind, title, source, position)
+        values (list_a, b, 'movie', 'x', 'manual', 2);
+    exception when others then blocked := true; end;
+    names := names || 'B kann ohne Einladung nichts auf eine Liste setzen'::text; oks := oks || blocked;
+    blocked := false;
+    begin
+      perform 1 from public.list_invites;
+    exception when others then blocked := true; end;
+    names := names || 'Einladungscodes sind nicht lesbar'::text; oks := oks || blocked;
+
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', a::text, true);
+    code := public.create_list_invite(list_a);
+    perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claim.sub', b::text, true);
+    perform public.join_list(code);
+    select count(*) into n from public.list_entries where list_id = list_a;
+    names := names || 'Nach der Einladung sieht B die gemeinsame Liste'::text; oks := oks || (n = 1);
+    select (select count(*) from public.items where user_id <> b) + (select count(*) from public.events where user_id <> b) into n;
+    names := names || '… aber weiterhin nichts aus As Bibliothek'::text; oks := oks || (n = 0);
+    delete from public.lists where id = list_a;
+    get diagnostics n = row_count;
+    names := names || 'B kann As Liste nicht löschen'::text; oks := oks || (n = 0);
+
     -- ---- not logged in
     perform set_config('request.jwt.claims', '{"role":"anon"}', true);
     perform set_config('request.jwt.claim.sub', '', true);
     set local role anon;
     begin
-      select (select count(*) from public.items) + (select count(*) from public.events) into n;
+      select (select count(*) from public.items) + (select count(*) from public.events)
+           + (select count(*) from public.lists) into n;
     exception when insufficient_privilege then n := 0; end;
     names := names || 'Ohne Login ist nichts sichtbar'::text; oks := oks || (n = 0);
 

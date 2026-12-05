@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Sheet } from './Sheet'
+import { WhenFinished } from './WhenFinished'
 import { useAuth } from '../lib/auth'
 import { runSearch, type SearchScope } from '../lib/search'
 import { addFromSearch, addManual } from '../lib/repo'
@@ -48,6 +49,7 @@ export function AddSheet({
   const [loading, setLoading] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [askWhen, setAskWhen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const reqId = useRef(0)
 
@@ -59,6 +61,7 @@ export function AddSheet({
       setQ('')
       setResults([])
       setExpanded(null)
+      setAskWhen(false)
       setScope('all')
     }
   }, [open, prefill])
@@ -83,11 +86,11 @@ export function AddSheet({
     return () => clearTimeout(t)
   }, [q, scope, open])
 
-  async function add(result: SearchResult, status: ItemStatus) {
+  async function add(result: SearchResult, status: ItemStatus, finishedAt?: string | null) {
     if (!userId || adding) return
     setAdding(true)
     try {
-      const item = await addFromSearch(result, { userId, status })
+      const item = await addFromSearch(result, { userId, status, finishedAt })
       onClose()
       navigate(`/item/${item.id}`)
     } finally {
@@ -153,7 +156,10 @@ export function AddSheet({
           return (
             <li key={key} className="rounded-xl border border-border bg-surface-2">
               <button
-                onClick={() => setExpanded(isOpen ? null : key)}
+                onClick={() => {
+                  setExpanded(isOpen ? null : key)
+                  setAskWhen(false)
+                }}
                 className="flex w-full gap-3 p-2 text-left"
               >
                 <div className="h-20 w-14 shrink-0 overflow-hidden rounded-md bg-surface">
@@ -185,12 +191,13 @@ export function AddSheet({
                     <button
                       key={s.key}
                       disabled={adding}
-                      onClick={() => void add(r, s.key)}
+                      onClick={() => (s.key === 'done' ? setAskWhen(true) : void add(r, s.key))}
                       className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
                     >
                       {s.label}
                     </button>
                   ))}
+                  {askWhen && <WhenFinished disabled={adding} onPick={(when) => void add(r, 'done', when)} />}
                 </div>
               )}
             </li>

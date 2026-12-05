@@ -1,3 +1,4 @@
+import { buildBackup, markBackedUp } from './backup'
 import { db } from './db'
 
 function download(name: string, mime: string, content: string): void {
@@ -12,27 +13,9 @@ function download(name: string, mime: string, content: string): void {
 
 const stamp = () => new Date().toISOString().slice(0, 10)
 
-export async function exportJson(): Promise<void> {
-  const [items, events, episodeNotes] = await Promise.all([
-    db.items.toArray(),
-    db.events.toArray(),
-    db.episodeNotes.toArray(),
-  ])
-  download(
-    `medialog-${stamp()}.json`,
-    'application/json',
-    JSON.stringify(
-      {
-        exportedAt: new Date().toISOString(),
-        version: 1,
-        items: items.filter((i) => !i.deleted_at),
-        events,
-        episodeNotes,
-      },
-      null,
-      2,
-    ),
-  )
+export async function exportJson(userId: string): Promise<void> {
+  download(`medialog-${stamp()}.json`, 'application/json', JSON.stringify(await buildBackup(userId), null, 2))
+  await markBackedUp(userId)
 }
 
 function csvCell(v: unknown): string {

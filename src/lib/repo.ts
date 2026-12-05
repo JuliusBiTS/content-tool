@@ -1,5 +1,5 @@
 import { db } from './db'
-import { isComplete, stepSize } from './progress'
+import { EPISODIC, isComplete, stepSize, totalEpisodes } from './progress'
 import type {
   EpisodeNote,
   Item,
@@ -21,14 +21,21 @@ function now(): string {
   return new Date().toISOString()
 }
 
-async function enqueue(
+export async function enqueue(
   table: OutboxOp['table'],
   op: 'insert' | 'update' | 'delete',
   row_id: string,
   payload: Record<string, unknown>,
 ): Promise<void> {
-  await db.outbox.add({ id: uuid(), table, op, row_id, payload, created_at: now() })
+  await db.outbox.add({ id: uuid(), table, op, row_id, payload, created_at: queueStamp() })
   queueSync()
+}
+
+let lastStamp = 0
+/** strictly increasing, so the outbox is sent in the order it was written */
+function queueStamp(): string {
+  lastStamp = Math.max(Date.now(), lastStamp + 1)
+  return new Date(lastStamp).toISOString()
 }
 
 // ---------- Create ----------
@@ -41,6 +48,8 @@ export async function addFromSearch(
     kindOverride?: MediaKind
     /** already-fetched details, to skip a second round-trip (bulk imports) */
     resolved?: ResolvedMeta
+    /** added as finished: when it was finished; null = the user doesn't know */
+    finishedAt?: string | null
   },
 ): Promise<Item> {
   const resolved = opts.resolved ?? (await resolveMeta(result))
@@ -67,9 +76,21 @@ export async function addFromSearch(
     updated_at: ts,
     deleted_at: null,
   }
+  if (opts.status === 'done') {
+    // finished means all of it, not "done" at position zero
+    const all = EPISODIC.includes(kind) ? totalEpisodes(item) : item.total_units
+    item.current_position = all ?? (kind === 'movie' ? 1 : 0)
+    item.finished_at = opts.finishedAt ?? null
+    if (opts.finishedAt === null) item.metadata = { ...item.metadata, dateUnknown: true }
+  }
   await db.items.add(item)
   await enqueue('items', 'insert', item.id, item as unknown as Record<string, unknown>)
   await logEvent(item, 'add', null, null, null)
+  // a film seen on a known day counts for that day's watch time (a whole
+  // series would not: nobody watched it in one sitting)
+  if (kind === 'movie' && item.finished_at && item.current_position > 0) {
+    await logEvent(item, 'progress', 0, item.current_position, null, item.finished_at)
+  }
   return item
 }
 

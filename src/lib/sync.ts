@@ -1,4 +1,5 @@
 import { db, getMeta, setMeta } from './db'
+import { isMissingTable, pullLists } from './listSync'
 import { unsubscribeDevice } from './push'
 import { hasSupabaseConfig, supabase } from './supabase'
 import type { EpisodeNote, Item, ProgressEvent } from './types'
@@ -110,7 +111,8 @@ async function pushOutbox(): Promise<string | null> {
     // A row whose parent insert failed this pass can't be pushed either.
     const dependsOnFailed =
       failedRows.has(op.row_id) ||
-      (op.table === 'events' && failedRows.has(String(op.payload.item_id)))
+      (op.table === 'events' && failedRows.has(String(op.payload.item_id))) ||
+      (op.table === 'list_entries' && failedRows.has(String(op.payload.list_id)))
     if (dependsOnFailed) {
       failedRows.add(op.row_id)
       continue
@@ -130,6 +132,12 @@ async function pushOutbox(): Promise<string | null> {
 
     // A network/transport failure means "try the whole batch again later".
     if (isTransportError(error)) throw error
+
+    // lists before the database migration: keep the change, don't count it
+    if (isMissingTable(error)) {
+      failedRows.add(op.row_id)
+      continue
+    }
 
     // A data-level rejection (constraint, RLS, …) is specific to this row.
     // Retry a few times, then quarantine so it can't stall everything —
@@ -177,6 +185,7 @@ async function pullDeltas(): Promise<void> {
   await pullTable<EpisodeNote>('episode_notes', 'updated_at', (rows) =>
     db.episodeNotes.bulkPut(rows),
   )
+  await pullLists()
 }
 
 async function pullTable<T>(
@@ -231,6 +240,9 @@ export async function resetSyncCache(): Promise<void> {
   await db.events.clear()
   await db.episodeNotes.clear()
   await db.outbox.clear()
+  await db.lists.clear()
+  await db.listMembers.clear()
+  await db.listEntries.clear()
   // derived caches too: they reveal which shows the previous account follows
   await db.shows.clear()
   await db.releases.clear()
@@ -253,8 +265,16 @@ export function startRealtime(): () => void {
       queueSync(400),
     )
     .subscribe()
+  // a channel of its own: if lists are not in the database yet, the library
+  // updates above must keep working
+  const lists = supabase.channel('medialog-lists')
+  for (const table of ['lists', 'list_members', 'list_entries']) {
+    lists.on('postgres_changes', { event: '*', schema: 'public', table }, () => queueSync(400))
+  }
+  lists.subscribe()
   return () => {
     void supabase.removeChannel(channel)
+    void supabase.removeChannel(lists)
   }
 }
 

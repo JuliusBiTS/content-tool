@@ -25,6 +25,7 @@ export function LibraryTabs() {
   return (
     <div className="mb-4 flex gap-1 rounded-lg border border-border bg-surface p-1 lg:hidden">
       {tab('/library', tr('Bibliothek', 'Library'))}
+      {tab('/lists', tr('Listen', 'Lists'))}
       {tab('/history', tr('Verlauf', 'History'))}
     </div>
   )

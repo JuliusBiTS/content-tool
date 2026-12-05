@@ -5,6 +5,7 @@ import { Stage } from '../components/Stage'
 import { TitleTreatment } from '../components/TitleTreatment'
 import { StarRating } from '../components/StarRating'
 import { QuickPositionSheet } from '../components/QuickPositionSheet'
+import { AddToListSheet } from '../components/AddToListSheet'
 import { useToast } from '../components/Toast'
 import { useItem, useItemEvents } from '../hooks/useData'
 import { useShow, useNextEpisode, usePosterAccent, useRelease } from '../hooks/useShow'
@@ -55,6 +56,7 @@ export function ItemDetail() {
   const release = useRelease(item)
   const accent = usePosterAccent(item)
   const [quickOpen, setQuickOpen] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [providers, setProviders] = useState<Provider[]>([])
   const posterRef = useRef<HTMLDivElement>(null)
@@ -359,6 +361,13 @@ export function ItemDetail() {
           )}
 
           <button
+            onClick={() => setListOpen(true)}
+            className="w-full rounded-lg border border-border py-2.5 text-sm"
+          >
+            ☷ {tr('Zu Liste hinzufügen', 'Add to a list')}
+          </button>
+
+          <button
             onClick={async () => {
               if (confirm(tr('Wirklich entfernen?', 'Really remove this title?'))) {
                 await softDelete(item)
@@ -373,6 +382,7 @@ export function ItemDetail() {
       </div>
 
       <QuickPositionSheet item={item} open={quickOpen} onClose={() => setQuickOpen(false)} />
+      <AddToListSheet item={item} open={listOpen} onClose={() => setListOpen(false)} />
     </div>
   )
 }

@@ -14,7 +14,7 @@ import { NetflixImportSheet } from '../components/NetflixImportSheet'
 import { PasswordSheet } from '../components/PasswordSheet'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { accountName } from '../lib/username'
-import { exportJson, exportCsv } from '../lib/export'
+import { BackupSection } from '../components/BackupSection'
 import {
   soundEnabled,
   setSoundEnabled,
@@ -171,6 +171,8 @@ export function Profile() {
         />
       </label>
 
+      <BackupSection />
+
       <div className="mt-4 space-y-2">
         <button
           onClick={() => setImportOpen(true)}
@@ -184,20 +186,7 @@ export function Profile() {
         >
           {tr('Aus Netflix importieren', 'Import from Netflix')}
         </button>
-        <div className="flex gap-2">
-          <button
-            onClick={() => void exportJson()}
-            className="flex-1 rounded-lg border border-border py-2.5 text-sm"
-          >
-            {tr('Export JSON', 'Export JSON')}
-          </button>
-          <button
-            onClick={() => void exportCsv()}
-            className="flex-1 rounded-lg border border-border py-2.5 text-sm"
-          >
-            {tr('Export CSV', 'Export CSV')}
-          </button>
-        </div>
+
         {!localOnly && (
           <button
             onClick={() => void refreshAll({ force: true })}

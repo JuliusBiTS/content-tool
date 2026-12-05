@@ -77,6 +77,9 @@ Keine Selbst-Registrierung, keine E-Mails nötig.
 
 Wer das Supabase-Projekt betreibt, kann im Dashboard alle Daten sehen (Passwörter nicht).
 
+**Gemeinsame Listen** (Migration 7): Besitzer lädt per Link ein (14 Tage gültig);
+Mitglieder fügen hinzu, sortieren, haken ab. Nur die Listeneinträge werden geteilt.
+
 **Sprache:** Neue Konten starten auf Englisch, umschaltbar im Profil und auf dem
 Login-Bildschirm; die Wahl hängt am Konto. Titel und Beschreibungen werden in der
 Sprache gespeichert, die beim Hinzufügen aktiv war.

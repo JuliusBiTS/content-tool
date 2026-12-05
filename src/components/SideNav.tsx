@@ -9,6 +9,7 @@ const links = [
   { to: '/upcoming', label: tr('Diese Woche', 'This week'), icon: '📅' },
   { to: '/discover', label: tr('Entdecken', 'Discover'), icon: '✦' },
   { to: '/library', label: tr('Bibliothek', 'Library'), icon: '▦' },
+  { to: '/lists', label: tr('Listen', 'Lists'), icon: '☷' },
   { to: '/history', label: tr('Verlauf', 'History'), icon: '⟲' },
   { to: '/stats', label: tr('Statistik', 'Stats'), icon: '◔' },
   { to: '/profile', label: tr('Profil', 'Profile'), icon: '☰' },

@@ -22,6 +22,9 @@ import { Login } from './pages/Login'
 
 const Library = lazy(() => import('./pages/Library').then((m) => ({ default: m.Library })))
 const History = lazy(() => import('./pages/History').then((m) => ({ default: m.History })))
+const Lists = lazy(() => import('./pages/Lists').then((m) => ({ default: m.Lists })))
+const ListDetail = lazy(() => import('./pages/ListDetail').then((m) => ({ default: m.ListDetail })))
+const JoinList = lazy(() => import('./pages/JoinList').then((m) => ({ default: m.JoinList })))
 const Upcoming = lazy(() => import('./pages/Upcoming').then((m) => ({ default: m.Upcoming })))
 const Discover = lazy(() => import('./pages/Discover').then((m) => ({ default: m.Discover })))
 const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
@@ -117,6 +120,9 @@ function Shell() {
               <Route path="/" element={<Home onAdd={openAdd} />} />
               <Route path="/library" element={<Library />} />
               <Route path="/history" element={<History />} />
+              <Route path="/lists" element={<Lists />} />
+              <Route path="/lists/:id" element={<ListDetail />} />
+              <Route path="/join/:code" element={<JoinList />} />
               <Route path="/upcoming" element={<Upcoming />} />
               <Route path="/discover" element={<Discover />} />
               <Route path="/stats" element={<Stats />} />

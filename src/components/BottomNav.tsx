@@ -8,7 +8,7 @@ const left = [
   { to: '/upcoming', label: tr('Diese Woche', 'This week'), icon: '📅' },
 ]
 const right = [
-  { to: '/library', label: tr('Bibliothek', 'Library'), icon: '▦', alsoActive: ['/history'] },
+  { to: '/library', label: tr('Bibliothek', 'Library'), icon: '▦', alsoActive: ['/history', '/lists', '/join'] },
   { to: '/profile', label: tr('Profil', 'Profile'), icon: '☰' },
 ]
 

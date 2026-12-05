@@ -164,10 +164,44 @@ export interface ProgressEvent {
   created_at: string
 }
 
+/** A shared ("collaborative") list. */
+export interface SharedList {
+  id: string
+  owner_id: string
+  name: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ListMember {
+  list_id: string
+  user_id: string
+  name: string
+  created_at: string
+}
+
+/** A title on a list: a snapshot, independent of anyone's library. */
+export interface ListEntry {
+  id: string
+  list_id: string
+  added_by: string | null
+  kind: MediaKind
+  title: string
+  poster_url: string | null
+  source: MetaSource
+  source_id: string | null
+  year: number | null
+  texts: Partial<Record<'de' | 'en', { title: string; poster_url: string | null }>>
+  position: number
+  watched_at: string | null
+  created_at: string
+  updated_at: string
+}
+
 /** Local-only outbox row for offline-first writes */
 export interface OutboxOp {
   id: string
-  table: 'items' | 'events' | 'episode_notes'
+  table: 'items' | 'events' | 'episode_notes' | 'lists' | 'list_entries'
   op: 'insert' | 'update' | 'delete'
   row_id: string
   payload: Record<string, unknown>
