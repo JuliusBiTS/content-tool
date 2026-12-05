@@ -18,9 +18,12 @@ export function createClient() {
       let op: 'select' | 'delete' | 'update' = 'select'
       let payload: Record<string, unknown> = {}
       const filters: unknown[][] = []
+      let window: [number, number] = [0, 999] // the API's default row cap
       const b: Record<string, unknown> = {
         select: () => b,
         is: () => b,
+        order: () => b,
+        range: (a: number, z: number) => ((window = [a, z]), b),
         in: (c: string, v: unknown) => (filters.push(['in', c, v]), b),
         eq: (c: string, v: unknown) => (filters.push(['eq', c, v]), b),
         delete: () => ((op = 'delete'), b),
@@ -30,7 +33,8 @@ export function createClient() {
       }
       function run() {
         if (op === 'select') {
-          return { data: table === 'push_subscriptions' ? fake.subs : fake.items, error: null }
+          const all = table === 'push_subscriptions' ? fake.subs : fake.items
+          return { data: all.slice(window[0], window[1] + 1), error: null }
         }
         if (op === 'delete') fake.deleted.push(filters[0]?.[2])
         if (op === 'update') fake.updates.push({ payload, filters })

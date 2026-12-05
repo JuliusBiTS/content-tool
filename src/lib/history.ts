@@ -26,7 +26,7 @@ const RANK: Record<HistoryKind, number> = { finish: 0, rewatch: 1, progress: 2 }
 /** this many imported films on one "watch day" can only be a bulk-rating evening */
 const BULK_DAY = 5
 
-const NOON_UTC = /T12:00:00.000Z$/
+const NOON_UTC = /T12:00:00\.000Z$/
 
 /**
  * Films that carry no real watch date. New imports set `metadata.dateUnknown`;

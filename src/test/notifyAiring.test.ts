@@ -296,3 +296,56 @@ describe('notify-airing handler', () => {
     expect(push.sent[0].payload.body).toContain('Kapitel 5')
   })
 })
+
+describe('notify-airing with several users', () => {
+  it('still finds a release behind the first 1000 titles', async () => {
+    const filler = Array.from({ length: 1100 }, (_, i) =>
+      item({ id: 'f' + i, kind: 'anime', source: 'manual', source_id: null }),
+    )
+    fake.items = [...filler, item({ id: 'last', title: 'Hinten' })]
+    stubNetwork({
+      tmdb: { '1': { last_episode_to_air: { air_date: '2026-10-13', season_number: 1, episode_number: 2 } } },
+    })
+    await call()
+    expect(push.sent).toHaveLength(1)
+  })
+})
+
+describe('notify-airing: one user’s odd data never costs another their pushes', () => {
+  const mine = () => item({ id: 'mine', title: 'Meine Serie' })
+  const tvToday = {
+    '1': { last_episode_to_air: { air_date: '2026-10-13', season_number: 1, episode_number: 2 } },
+  }
+
+  beforeEach(() => {
+    fake.subs.push({ user_id: 'u2', endpoint: 'https://push/2', p256dh: 'p', auth: 'a', last_notified_at: null })
+  })
+
+  const minePushed = () => push.sent.filter((p) => p.endpoint === 'https://push/1')
+
+  it('survives metadata of the wrong shape', async () => {
+    fake.items = [
+      item({ id: 'bad', user_id: 'u2', metadata: { seasons: { length: 3 } } }),
+      mine(),
+    ]
+    stubNetwork({ tmdb: tvToday })
+    expect((await call()).status).toBe(200)
+    expect(minePushed()).toHaveLength(1)
+  })
+
+  it('never puts a crafted id into a provider URL or the shared anime query', async () => {
+    fake.items = [
+      item({ id: 'a', user_id: 'u2', kind: 'anime', source: 'anilist', source_id: 'kaputt' }),
+      item({ id: 'b', user_id: 'u2', source_id: 'tv:1/../../account' }),
+      item({ id: 'c', user_id: 'u2', kind: 'manga', source: 'anilist', source_id: '5', metadata: { mangadexId: '../../x?' } }),
+      item({ id: 'ok', title: 'Mein Anime', kind: 'anime', source: 'anilist', source_id: '21', current_position: 3 }),
+    ]
+    stubNetwork({ anilist: [{ mediaId: 21, episode: 4, airingAt: Date.parse('2026-10-13T08:00:00Z') / 1000 }] })
+    await call()
+    const calls = vi.mocked(fetch).mock.calls
+    expect(calls.some(([u]) => String(u).includes('..'))).toBe(false)
+    const query = calls.find(([u]) => String(u).includes('anilist'))!
+    expect(JSON.parse(String((query[1] as { body: string }).body)).variables.ids).toEqual([21])
+    expect(minePushed()).toHaveLength(1)
+  })
+})

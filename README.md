@@ -7,7 +7,7 @@ Kerngedanke: unterwegs mit **einem Tap** loggen, wo man gerade steht.
 - **Local-first**: schreibt zuerst in IndexedDB (Dexie), synchronisiert im Hintergrund zu Supabase
 - **Append-only Event-Log** → konfliktfreier Sync + Statistik (Heatmap, Streak) quasi gratis
 - **Metadaten**: TMDB (Serien/Filme, via Edge-Function-Proxy), AniList (Anime), OpenLibrary (Bücher)
-- **Multi-User-ready**: jede Zeile hat `user_id`, Row Level Security ab Tag 1 (aktuell Single-User)
+- **Multi-User-ready**: jede Zeile hat `user_id`, Row Level Security ab Tag 1 (wenige Nutzer, Konten legt der Betreiber an)
 
 ## Stack
 
@@ -59,6 +59,22 @@ npm run build    # Production-Build nach dist/
 npm run lint
 npm run icons     # PWA-Icons neu generieren (scripts/gen-icons.mjs)
 ```
+
+## Mehrere Nutzer
+
+Keine Selbst-Registrierung, keine E-Mails nötig.
+
+1. **Konto anlegen:** Supabase → Authentication → Users → *Add user → Create new user*,
+   E-Mail + Startpasswort, **Auto Confirm User** anhaken.
+2. **Registrierung schließen:** Authentication → Sign In / Providers →
+   *Allow new users to sign up* aus.
+3. Der Nutzer ändert sein Passwort in der App unter **Profil → Passwort ändern**.
+4. Passwort vergessen: [`supabase/admin/set-password.sql`](supabase/admin/set-password.sql).
+5. Trennung prüfen (nach jeder Schema-Änderung):
+   [`supabase/admin/isolation-check.sql`](supabase/admin/isolation-check.sql) im SQL-Editor —
+   jede Zeile muss „ok" sein; die Testdaten werden immer zurückgerollt.
+
+Wer das Supabase-Projekt betreibt, kann im Dashboard alle Daten sehen (Passwörter nicht).
 
 ## Deploy (Cloudflare Pages)
 

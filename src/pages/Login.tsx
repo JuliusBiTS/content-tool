@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 
-type Mode = 'in' | 'up' | 'forgot'
+type Mode = 'in' | 'forgot'
 
 export function Login() {
-  const { signIn, signUp, sendPasswordReset } = useAuth()
+  const { signIn, sendPasswordReset } = useAuth()
   const [mode, setMode] = useState<Mode>('in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -20,10 +20,6 @@ export function Login() {
     try {
       if (mode === 'in') {
         await signIn(email, password)
-      } else if (mode === 'up') {
-        await signUp(email, password)
-        setMsg('Konto erstellt. Du kannst dich jetzt anmelden.')
-        setMode('in')
       } else {
         await sendPasswordReset(email)
         setMsg('Falls es ein Konto gibt, ist eine E-Mail mit Link unterwegs.')
@@ -35,8 +31,7 @@ export function Login() {
     }
   }
 
-  const title =
-    mode === 'in' ? 'Anmelden' : mode === 'up' ? 'Konto erstellen' : 'Link senden'
+  const title = mode === 'in' ? 'Anmelden' : 'Link senden'
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-12">
@@ -68,7 +63,7 @@ export function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Passwort"
-            autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
+            autoComplete="current-password"
             className="w-full rounded-lg border border-border bg-surface-2 px-4 py-3 outline-none focus:border-accent"
           />
         )}
@@ -89,16 +84,18 @@ export function Login() {
         {mode === 'in' && (
           <>
             <button onClick={() => switchMode('forgot')}>Passwort vergessen?</button>
-            <button onClick={() => switchMode('up')}>
-              Noch kein Konto? Registrieren
-            </button>
+            <p className="mt-2 text-center text-xs">
+              Noch kein Konto? Zugänge werden vom Betreiber angelegt.
+            </p>
           </>
         )}
-        {mode === 'up' && (
-          <button onClick={() => switchMode('in')}>Schon ein Konto? Anmelden</button>
-        )}
         {mode === 'forgot' && (
-          <button onClick={() => switchMode('in')}>Zurück zur Anmeldung</button>
+          <>
+            <p className="text-center text-xs">
+              Kommt keine Mail an? Dann kann dir der Betreiber ein neues Passwort setzen.
+            </p>
+            <button onClick={() => switchMode('in')}>Zurück zur Anmeldung</button>
+          </>
         )}
       </div>
     </div>

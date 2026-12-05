@@ -1,4 +1,5 @@
 import { db, getMeta, setMeta } from './db'
+import { unsubscribeDevice } from './push'
 import { hasSupabaseConfig, supabase } from './supabase'
 import type { EpisodeNote, Item, ProgressEvent } from './types'
 
@@ -208,12 +209,30 @@ async function pullTable<T>(
   }
 }
 
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+
+/**
+ * Try to send whatever is still waiting (e.g. before logging out).
+ * Returns how many changes are still only on this device.
+ */
+export async function flushOutbox(timeoutMs = 8000): Promise<number> {
+  const push = async () => {
+    while (running) await sleep(100)
+    await runSync()
+  }
+  if ((await db.outbox.count()) > 0) await Promise.race([push(), sleep(timeoutMs)])
+  return db.outbox.count()
+}
+
 /** Wipe the local cursors + cache so the next sync does a full pull. */
 export async function resetSyncCache(): Promise<void> {
   await db.items.clear()
   await db.events.clear()
   await db.episodeNotes.clear()
   await db.outbox.clear()
+  // derived caches too: they reveal which shows the previous account follows
+  await db.shows.clear()
+  await db.releases.clear()
   await db.meta.where('key').startsWith('sync:').delete()
   await refreshPending()
 }
@@ -247,6 +266,8 @@ export async function switchAccount(ownerId: string): Promise<void> {
   const key = 'account:owner'
   const current = await getMeta(key)
   if (current === ownerId) return
+  // someone else used this browser before: their notifications must not keep coming
+  if (current) void unsubscribeDevice().catch(() => {})
   await resetSyncCache()
   await setMeta(key, ownerId)
 }

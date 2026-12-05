@@ -30,10 +30,30 @@ async function tmdb(path: string): Promise<unknown> {
   return res.json()
 }
 
-Deno.serve(async (req: Request) => {
+/** tokens already verified by this instance (imports fire hundreds of calls) */
+const verified = new Map<string, number>()
+const VERIFIED_FOR_MS = 5 * 60_000
+
+/** Only signed-in users may spend the TMDB quota — the public anon key is not enough. */
+async function isSignedIn(req: Request): Promise<boolean> {
+  const auth = req.headers.get('Authorization')
+  const url = Deno.env.get('SUPABASE_URL')
+  const key = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!auth || !url || !key) return false
+  if ((verified.get(auth) ?? 0) > Date.now()) return true
+  const res = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: auth, apikey: key } })
+  if (!res.ok) return false
+  if (verified.size > 100) verified.clear()
+  verified.set(auth, Date.now() + VERIFIED_FOR_MS)
+  return true
+}
+
+export async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
 
   try {
+    if (!(await isSignedIn(req))) return json({ error: 'not signed in' }, 401)
+
     const { mode, q, type, id, season } = await req.json()
 
     if (mode === 'search') {
@@ -94,4 +114,6 @@ Deno.serve(async (req: Request) => {
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : 'error' }, 500)
   }
-})
+}
+
+Deno.serve(handle)

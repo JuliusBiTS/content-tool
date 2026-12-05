@@ -69,11 +69,18 @@ export async function enablePush(): Promise<'on' | 'denied' | 'error'> {
   }
 }
 
-export async function disablePush(): Promise<void> {
-  const reg = await ready()
+/** Stop this browser from receiving pushes; returns the endpoint it had. */
+export async function unsubscribeDevice(): Promise<string | null> {
+  if (!pushSupported()) return null
+  // getRegistration (not .ready): .ready never resolves without a service worker
+  const reg = await navigator.serviceWorker.getRegistration()
   const sub = await reg?.pushManager.getSubscription()
-  if (!sub) return
-  const endpoint = sub.endpoint
+  if (!sub) return null
   await sub.unsubscribe().catch(() => {})
-  await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)
+  return sub.endpoint
+}
+
+export async function disablePush(): Promise<void> {
+  const endpoint = await unsubscribeDevice()
+  if (endpoint) await supabase.from('push_subscriptions').delete().eq('endpoint', endpoint)
 }

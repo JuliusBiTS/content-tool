@@ -22,6 +22,8 @@ const QUIET_TO = 7
 const DEFAULT_LOOKBACK_MS = 26 * 3600e3
 /** Wide enough that a weekly cron never loses anything. */
 const MAX_LOOKBACK_MS = 9 * 24 * 3600e3
+/** The API returns at most this many rows per request. */
+const PAGE = 1000
 /** More hits than this in one run collapse into a single summary push. */
 const DIGEST_ABOVE = 4
 /** TMDB only knows the date; treat an episode as available at noon UTC that day. */
@@ -71,7 +73,7 @@ export function absoluteIndex(
   season: number,
   episode: number,
 ): number | null {
-  if (!seasons?.length) return null
+  if (!Array.isArray(seasons) || !seasons.length) return null
   let abs = 0
   for (const s of [...seasons].sort((a, b) => a.number - b.number)) {
     if (s.number < season) abs += s.episodeCount
@@ -123,6 +125,16 @@ export function buildPushes(hits: Hit[]): { title: string; body: string; tag: st
       tag: 'digest',
     },
   ]
+}
+
+/** Run `job` for every id, a few at a time — big libraries must not time out the run. */
+async function eachLimited<T>(ids: Iterable<T>, job: (id: T) => Promise<void>, limit = 6) {
+  const queue = [...ids]
+  await Promise.all(
+    Array.from({ length: Math.min(limit, queue.length) }, async () => {
+      while (queue.length) await job(queue.shift()!)
+    }),
+  )
 }
 
 async function tmdb(path: string): Promise<any> {
@@ -209,34 +221,45 @@ export async function handle(req: Request): Promise<Response> {
   }
   const oldest = Math.min(...since.values())
 
-  const { data: rows } = await supabase
-    .from('items')
-    .select('id, user_id, title, kind, status, source, source_id, current_position, metadata, deleted_at')
-    .in('user_id', [...subsByUser.keys()])
-    .in('kind', ['series', 'anime', 'manga'])
-    .in('status', ['watching', 'paused', 'done'])
-    .is('deleted_at', null)
-  const items = ((rows ?? []) as ItemRow[]).filter(
+  const rows: ItemRow[] = []
+  for (let start = 0; ; start += PAGE) {
+    const { data, error } = await supabase
+      .from('items')
+      .select('id, user_id, title, kind, status, source, source_id, current_position, metadata, deleted_at')
+      .in('user_id', [...subsByUser.keys()])
+      .in('kind', ['series', 'anime', 'manga'])
+      .in('status', ['watching', 'paused', 'done'])
+      .is('deleted_at', null)
+      .order('id')
+      .range(start, start + PAGE - 1)
+    // fail loudly: the cursors stay put and the next run catches up
+    if (error) throw new Error(error.message)
+    rows.push(...((data ?? []) as ItemRow[]))
+    if ((data ?? []).length < PAGE) break
+  }
+  const items = rows.filter(
     (i) => !i.deleted_at && subsByUser.has(i.user_id),
   )
 
   const live = (i: ItemRow) => i.status === 'watching' || i.status === 'paused'
+  // Rows are written by each user's own client. Ids go into provider URLs and
+  // into one query shared by everybody, so only well-formed ones are accepted.
   const isTv = (i: ItemRow) =>
-    i.source === 'tmdb' && !!i.source_id?.startsWith('tv:') && i.kind !== 'manga'
+    i.source === 'tmdb' && /^tv:\d{1,10}$/.test(i.source_id ?? '') && i.kind !== 'manga'
   const isAnime = (i: ItemRow) =>
-    i.source === 'anilist' && i.kind === 'anime' && live(i) && !!i.source_id
+    i.source === 'anilist' && i.kind === 'anime' && live(i) && /^\d{1,9}$/.test(i.source_id ?? '')
   const isManga = (i: ItemRow) =>
-    i.kind === 'manga' && live(i) && !!i.metadata?.mangadexId
+    i.kind === 'manga' && live(i) && /^[A-Za-z0-9-]{1,64}$/.test(String(i.metadata?.mangadexId ?? ''))
 
   // ---- fetch each medium once, however many users follow it
   const tvShows = new Map<string, any>()
-  for (const id of new Set(items.filter(isTv).map((i) => i.source_id!.slice(3)))) {
+  await eachLimited(new Set(items.filter(isTv).map((i) => i.source_id!.slice(3))), async (id) => {
     try {
       tvShows.set(id, await tmdb(`/tv/${id}?language=de-DE`))
     } catch (e) {
       console.warn('tmdb failed', id, e)
     }
-  }
+  })
 
   let animeSchedules = new Map<number, { episode: number; airingAt: number }[]>()
   try {
@@ -267,22 +290,22 @@ export async function handle(req: Request): Promise<Response> {
   }
   const behind = (n: number, pos: number) => (n - pos > 1 ? ` · ${n - pos} offen` : '')
 
-  for (const item of items) {
+  const check = (item: ItemRow) => {
     const from = since.get(item.user_id)!
     const pos = item.current_position
 
     if (isTv(item)) {
       const show = tvShows.get(item.source_id!.slice(3))
       const last = show?.last_episode_to_air
-      if (!last?.air_date) continue
+      if (!last?.air_date) return
       const at = Date.parse(last.air_date + TMDB_AVAILABLE_AT)
-      if (!(at > from && at <= now)) continue
+      if (!(at > from && at <= now)) return
       const abs = absoluteIndex(
         item.metadata?.seasons ?? [],
         last.season_number,
         last.episode_number,
       )
-      if (abs != null && pos >= abs) continue
+      if (abs != null && pos >= abs) return
       add(item.user_id, {
         title: item.title,
         tag: `ep-${item.id}`,
@@ -297,7 +320,7 @@ export async function handle(req: Request): Promise<Response> {
       const hit = (animeSchedules.get(Number(item.source_id)) ?? [])
         .filter((n) => n.airingAt * 1000 > from && n.airingAt * 1000 <= now && n.episode > pos)
         .sort((a, b) => b.episode - a.episode)[0]
-      if (!hit) continue
+      if (!hit) return
       add(item.user_id, {
         title: item.title,
         tag: `ep-${item.id}`,
@@ -308,13 +331,21 @@ export async function handle(req: Request): Promise<Response> {
       const hit = (chapters.get(item.metadata!.mangadexId!) ?? [])
         .filter((c) => c.at > from && c.at <= now && c.number > pos)
         .sort((a, b) => b.number - a.number)[0]
-      if (!hit) continue
+      if (!hit) return
       add(item.user_id, {
         title: item.title,
         tag: `ch-${item.id}`,
         at: hit.at,
         body: `Kapitel ${hit.number} ist erschienen.${behind(hit.number, pos)}`,
       })
+    }
+  }
+
+  for (const item of items) {
+    try {
+      check(item)
+    } catch (e) {
+      console.warn('item skipped', item.id, e)
     }
   }
 

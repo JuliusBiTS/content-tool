@@ -9,6 +9,8 @@ import {
 import type { Session } from '@supabase/supabase-js'
 import { hasSupabaseConfig, supabase } from './supabase'
 import { getMeta, setMeta } from './db'
+import { authMessage } from './authErrors'
+import { disablePush } from './push'
 import { queueSync, resetSyncCache, switchAccount } from './sync'
 
 const LOCAL_USER_KEY = 'auth:localUserId'
@@ -22,7 +24,8 @@ interface AuthValue {
   /** true after arriving via a password-recovery email link */
   passwordRecovery: boolean
   signIn: (email: string, password: string) => Promise<void>
-  signUp: (email: string, password: string) => Promise<void>
+  /** signed in: replace the password after confirming the current one */
+  changePassword: (current: string, next: string) => Promise<void>
   signOut: () => Promise<void>
   sendPasswordReset: (email: string) => Promise<void>
   updatePassword: (newPassword: string) => Promise<void>
@@ -77,14 +80,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId: hasSupabaseConfig ? (session?.user.id ?? null) : localUserId,
       async signIn(email, password) {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
-        if (error) throw error
+        if (error) throw new Error(authMessage(error))
       },
-      async signUp(email, password) {
-        const { error } = await supabase.auth.signUp({ email, password })
-        if (error) throw error
+      async changePassword(current, next) {
+        const email = session?.user.email
+        if (!email) throw new Error('Nicht angemeldet.')
+        const check = await supabase.auth.signInWithPassword({ email, password: current })
+        if (check.error) {
+          throw new Error(
+            check.error.code === 'invalid_credentials'
+              ? 'Das aktuelle Passwort stimmt nicht.'
+              : authMessage(check.error),
+          )
+        }
+        const { error } = await supabase.auth.updateUser({ password: next })
+        if (error) throw new Error(authMessage(error))
+        // anyone else who knew the old password is logged out
+        await supabase.auth.signOut({ scope: 'others' })
       },
       async signOut() {
-        await supabase.auth.signOut()
+        // while still signed in: this device stops getting this account's pushes
+        await Promise.race([
+          disablePush().catch(() => {}),
+          new Promise((r) => setTimeout(r, 3000)),
+        ])
+        // 'local': logging out here keeps the other devices signed in
+        await supabase.auth.signOut({ scope: 'local' })
+        // offline with an expired token the session survives — then keep the cache
+        const { data } = await supabase.auth.getSession()
+        if (data.session) {
+          throw new Error('Abmelden hat nicht geklappt. Bitte mit Internetverbindung erneut versuchen.')
+        }
         await resetSyncCache()
         await setMeta('account:owner', '')
         location.reload()
