@@ -1,5 +1,23 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import clsx from 'clsx'
+
+function Backdrop({ src }: { src: string }) {
+  const [ready, setReady] = useState(false)
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="eager"
+      decoding="async"
+      // already cached pictures can be complete before onLoad is attached
+      ref={(el) => {
+        if (el?.complete && el.naturalWidth > 0) setReady(true)
+      }}
+      onLoad={() => setReady(true)}
+      className={ready ? 'is-ready' : undefined}
+    />
+  )
+}
 
 /**
  * A cinematic backdrop stage: the image bleeds behind `children` and fades
@@ -30,7 +48,8 @@ export function Stage({
     >
       <div className="stage-bg" aria-hidden>
         {backdrop ? (
-          <img src={backdrop} alt="" loading="eager" decoding="async" />
+          // keyed: another picture starts its own fade and move
+          <Backdrop key={backdrop} src={backdrop} />
         ) : (
           <div
             className="h-full w-full"
