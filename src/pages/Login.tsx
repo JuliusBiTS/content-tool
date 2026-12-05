@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LanguageSwitch } from '../components/LanguageSwitch'
 import { useAuth } from '../lib/auth'
+import { isUsernameAccount, loginToEmail } from '../lib/username'
 import { tr } from '../lib/i18n'
 
 type Mode = 'in' | 'forgot'
@@ -20,10 +21,19 @@ export function Login() {
     setErr(null)
     setMsg(null)
     try {
+      const address = loginToEmail(email)
+      if (!address) {
+        throw new Error(tr('Bitte Benutzername oder E-Mail-Adresse prüfen.', 'Please check the user name or e-mail address.'))
+      }
       if (mode === 'in') {
-        await signIn(email, password)
+        await signIn(address, password)
       } else {
-        await sendPasswordReset(email)
+        if (isUsernameAccount(address)) {
+          throw new Error(
+            tr('Konten mit Benutzername haben keine E-Mail. Der Betreiber kann dir ein neues Passwort setzen.', 'Accounts with a user name have no e-mail. The owner of this site can set a new password for you.'),
+          )
+        }
+        await sendPasswordReset(address)
         setMsg(tr('Falls es ein Konto gibt, ist eine E-Mail mit Link unterwegs.', 'If the account exists, an e-mail with a link is on its way.'))
       }
     } catch (e) {
@@ -49,12 +59,15 @@ export function Login() {
 
       <form onSubmit={submit} className="space-y-3">
         <input
-          type="email"
+          type="text"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder={tr('E-Mail', 'E-mail')}
-          autoComplete="email"
+          placeholder={tr('Benutzername oder E-Mail', 'User name or e-mail')}
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className="w-full rounded-lg border border-border bg-surface-2 px-4 py-3 outline-none focus:border-accent"
         />
         {mode !== 'forgot' && (

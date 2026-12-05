@@ -65,7 +65,8 @@ npm run icons     # PWA-Icons neu generieren (scripts/gen-icons.mjs)
 Keine Selbst-Registrierung, keine E-Mails nötig.
 
 1. **Konto anlegen:** Supabase → Authentication → Users → *Add user → Create new user*,
-   E-Mail + Startpasswort, **Auto Confirm User** anhaken.
+   **Auto Confirm User** anhaken. Ohne echte E-Mail: als Adresse `name@medialog.local`
+   eintragen — angemeldet wird dann nur mit `name`. Echte Adressen gehen auch.
 2. **Registrierung schließen:** Authentication → Sign In / Providers →
    *Allow new users to sign up* aus.
 3. Der Nutzer ändert sein Passwort in der App unter **Profil → Passwort ändern**.

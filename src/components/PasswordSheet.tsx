@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Sheet } from './Sheet'
 import { useToast } from './Toast'
 import { useAuth } from '../lib/auth'
+import { accountName } from '../lib/username'
 import { tr } from '../lib/i18n'
 
 const MIN_LENGTH = 8
@@ -51,7 +52,7 @@ function PasswordForm({ onClose }: { onClose: () => void }) {
     <Sheet open title={tr('Passwort ändern', 'Change password')} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         {/* helps password managers file the new password under the right account */}
-        <input type="email" autoComplete="username" value={session?.user.email ?? ''} readOnly hidden />
+        <input type="text" autoComplete="username" value={accountName(session?.user.email)} readOnly hidden />
         <input
           type="password"
           required

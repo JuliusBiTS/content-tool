@@ -1,5 +1,6 @@
 -- Someone forgot their password (no e-mail needed): set a temporary one here,
 -- tell them, and let them change it under Profil → "Passwort ändern".
+-- Accounts with just a user name are stored as name@medialog.local.
 -- Replace both placeholders, run in the Supabase SQL editor, then DELETE the
 -- query from the editor's history. Never commit a real password to this file.
 

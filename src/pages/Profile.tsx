@@ -13,6 +13,7 @@ import { ImportSheet } from '../components/ImportSheet'
 import { NetflixImportSheet } from '../components/NetflixImportSheet'
 import { PasswordSheet } from '../components/PasswordSheet'
 import { LanguageSwitch } from '../components/LanguageSwitch'
+import { accountName } from '../lib/username'
 import { exportJson, exportCsv } from '../lib/export'
 import {
   soundEnabled,
@@ -86,7 +87,7 @@ export function Profile() {
       <div className="rounded-card border border-border bg-surface p-4">
         <div className="text-sm text-muted">{tr('Angemeldet als', 'Signed in as')}</div>
         <div className="font-medium">
-          {localOnly ? tr('Lokaler Modus (kein Backend)', 'Local mode (no server)') : session?.user.email}
+          {localOnly ? tr('Lokaler Modus (kein Backend)', 'Local mode (no server)') : accountName(session?.user.email)}
         </div>
       </div>
 
